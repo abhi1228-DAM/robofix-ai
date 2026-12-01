@@ -16,9 +16,11 @@ Built by **Abhilash B** for **Homingo Hack Days 2026**.
 <img width="1476" height="880" alt="Screenshot 2026-12-01 at 4 54 30 am" src="https://github.com/user-attachments/assets/eb49bbd8-dcd7-4bb0-811a-611cb6b7ea86" />
 <img width="1469" height="874" alt="Screenshot 2026-12-01 at 4 53 58 am" src="https://github.com/user-attachments/assets/8da71143-5964-4587-814c-137f89ace156" />
 
+
+
 ## Project Demonstration
 
-**Demo video:** Add the final published demonstration link here.
+**Demo video:** [Watch RoboFix AI on LinkedIn](https://lnkd.in/p/djr2E7E6)
 
 **Screenshots:**  
 `docs/images/`
