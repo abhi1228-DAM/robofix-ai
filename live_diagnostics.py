@@ -4,7 +4,7 @@ import time
 CONTAINER = "autofleet-desktop"
 
 CHECKS = {
-    "ROS 2 Nodes": "ros2 node list --no-daemon",
+    "ROS 2 Nodes": "ros2 node list --no-daemon --spin-time 10 -a",
     "ROS 2 Topics": "ros2 topic list",
     "ROS 2 Services": "ros2 service list",
 }
