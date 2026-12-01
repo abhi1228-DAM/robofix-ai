@@ -16,12 +16,15 @@ Built by **Abhilash B** for **Homingo Hack Days 2026**.
 <img width="1476" height="880" alt="Screenshot 2026-12-01 at 4 54 30 am" src="https://github.com/user-attachments/assets/eb49bbd8-dcd7-4bb0-811a-611cb6b7ea86" />
 <img width="1469" height="874" alt="Screenshot 2026-12-01 at 4 53 58 am" src="https://github.com/user-attachments/assets/8da71143-5964-4587-814c-137f89ace156" />
 
-
 ## Project Demonstration
 
-**Demo video:** [Watch RoboFix AI on LinkedIn](https://lnkd.in/p/djr2E7E6)
+**Demo video:** Add the final published demonstration link here.
 
-The screenshots and testing results are included in this README.
+**Screenshots:**  
+`docs/images/`
+<img width="1465" height="864" alt="Screenshot 2026-12-01 at 5 17 40 am" src="https://github.com/user-attachments/assets/01ecdf4d-4c09-4185-bc53-e84d8182f56e" />
+<img width="1467" height="875" alt="Screenshot 2026-12-01 at 5 17 22 am" src="https://github.com/user-attachments/assets/dfad4f39-e04e-4512-b357-23dcb4b67237" />
+<img width="1475" height="875" alt="Screenshot 2026-12-01 at 5 16 21 am" src="https://github.com/user-attachments/assets/3993fd1b-55fa-40ad-9f78-0797e1bb56ab" />
 
 RoboFix AI is an educational robotics diagnostics prototype that combines ROS 2 monitoring, Gazebo telemetry analysis and locally hosted AI to help developers investigate robotics software issues.
 
@@ -43,10 +46,6 @@ Robotics developers often need to inspect multiple sources of information when i
 
 RoboFix AI brings these diagnostic workflows together in a single dashboard and uses local AI to make the observations easier to understand.
 
-## Feature Testing and Validation
-<img width="1465" height="864" alt="Screenshot 2026-12-01 at 5 17 40 am" src="https://github.com/user-attachments/assets/01ecdf4d-4c09-4185-bc53-e84d8182f56e" />
-<img width="1467" height="875" alt="Screenshot 2026-12-01 at 5 17 22 am" src="https://github.com/user-attachments/assets/dfad4f39-e04e-4512-b357-23dcb4b67237" />
-<img width="1475" height="875" alt="Screenshot 2026-12-01 at 5 16 21 am" src="https://github.com/user-attachments/assets/3993fd1b-55fa-40ad-9f78-0797e1bb56ab" />
 
 
 ## Key Features
