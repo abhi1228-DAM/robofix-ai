@@ -9,6 +9,11 @@ Built by **Abhilash B** for **Homingo Hack Days 2026**.
 ![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B)
 ![Ollama](https://img.shields.io/badge/AI-Local%20Ollama-444444)
 ![Testing](https://img.shields.io/badge/Automated%20Tests-26%20Passed-success)
+#demo
+<img width="1465" height="864" alt="Screenshot 2026-12-01 at 5 17 40 am" src="https://github.com/user-attachments/assets/01ecdf4d-4c09-4185-bc53-e84d8182f56e" />
+<img width="1467" height="875" alt="Screenshot 2026-12-01 at 5 17 22 am" src="https://github.com/user-attachments/assets/dfad4f39-e04e-4512-b357-23dcb4b67237" />
+<img width="1475" height="875" alt="Screenshot 2026-12-01 at 5 16 21 am" src="https://github.com/user-attachments/assets/3993fd1b-55fa-40ad-9f78-0797e1bb56ab" />
+
 
 ## Overview
 <img width="1469" height="874" alt="Screenshot 2026-12-01 at 4 54 47 am" src="https://github.com/user-attachments/assets/f18613c9-4e44-4ad8-a2f6-6f0d927f42c3" />
