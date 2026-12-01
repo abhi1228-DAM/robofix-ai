@@ -36,7 +36,7 @@ Robotics developers often need to inspect multiple sources of information when i
 
 RoboFix AI brings these diagnostic workflows together in a single dashboard and uses local AI to make the observations easier to understand.
 
-#Testing images
+#Testing all the three
 <img width="1465" height="864" alt="Screenshot 2026-12-01 at 5 17 40 am" src="https://github.com/user-attachments/assets/01ecdf4d-4c09-4185-bc53-e84d8182f56e" />
 <img width="1467" height="875" alt="Screenshot 2026-12-01 at 5 17 22 am" src="https://github.com/user-attachments/assets/dfad4f39-e04e-4512-b357-23dcb4b67237" />
 <img width="1475" height="875" alt="Screenshot 2026-12-01 at 5 16 21 am" src="https://github.com/user-attachments/assets/3993fd1b-55fa-40ad-9f78-0797e1bb56ab" />
