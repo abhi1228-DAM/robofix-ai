@@ -12,9 +12,10 @@ Built by **Abhilash B** for **Homingo Hack Days 2026**.
 
 
 ## Overview
-<img width="1469" height="874" alt="Screenshot 2026-12-01 at 4 54 47 am" src="https://github.com/user-attachments/assets/f18613c9-4e44-4ad8-a2f6-6f0d927f42c3" />
-<img width="1476" height="880" alt="Screenshot 2026-12-01 at 4 54 30 am" src="https://github.com/user-attachments/assets/eb49bbd8-dcd7-4bb0-811a-611cb6b7ea86" />
-<img width="1469" height="874" alt="Screenshot 2026-12-01 at 4 53 58 am" src="https://github.com/user-attachments/assets/8da71143-5964-4587-814c-137f89ace156" />
+<img width="1470" height="872" alt="Screenshot 2026-12-01 at 10 09 02 am" src="https://github.com/user-attachments/assets/224cfd59-22c0-4485-8fd7-a53484962c5a" />
+<img width="1486" height="857" alt="Screenshot 2026-12-01 at 10 08 21 am" src="https://github.com/user-attachments/assets/b4bd1327-f13f-4b4f-a636-60bfbe808741" />
+<img width="1466" height="872" alt="Screenshot 2026-12-01 at 10 08 01 am" src="https://github.com/user-attachments/assets/ee0c901d-e6a7-4593-81b1-99fa5ef3303e" />
+
 
 
 RoboFix AI is an educational robotics diagnostics prototype that combines ROS 2 monitoring, Gazebo telemetry analysis and locally hosted AI to help developers investigate robotics software issues.
