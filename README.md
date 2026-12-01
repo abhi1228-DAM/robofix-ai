@@ -349,9 +349,10 @@ Potential future improvements include:
 
 **Screenshots:**  
 `docs/images/`
-<img width="1465" height="864" alt="Screenshot 2026-12-01 at 5 17 40 am" src="https://github.com/user-attachments/assets/01ecdf4d-4c09-4185-bc53-e84d8182f56e" />
-<img width="1467" height="875" alt="Screenshot 2026-12-01 at 5 17 22 am" src="https://github.com/user-attachments/assets/dfad4f39-e04e-4512-b357-23dcb4b67237" />
-<img width="1475" height="875" alt="Screenshot 2026-12-01 at 5 16 21 am" src="https://github.com/user-attachments/assets/3993fd1b-55fa-40ad-9f78-0797e1bb56ab" />
+<img width="1164" height="870" alt="Screenshot 2026-12-01 at 10 14 23 am" src="https://github.com/user-attachments/assets/09e3bd2e-7f8f-4cb8-be73-5f5b28ca2e9b" />
+<img width="1161" height="862" alt="Screenshot 2026-12-01 at 10 14 09 am" src="https://github.com/user-attachments/assets/962bf4f4-4b1a-449a-b1c7-3f4ca80fbd81" />
+<img width="1167" height="868" alt="Screenshot 2026-12-01 at 10 13 55 am" src="https://github.com/user-attachments/assets/d977127f-4482-4378-b80c-e77fef9bc431" />
+<img width="1166" height="776" alt="Screenshot 2026-12-01 at 10 12 39 am" src="https://github.com/user-attachments/assets/029dca98-eebd-46c7-b393-cc4bcb7bb3dd" />
 
 ## Author
 
