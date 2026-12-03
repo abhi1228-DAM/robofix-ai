@@ -46,29 +46,34 @@ The dashboard's 3D scene refreshes live odometry and LaserScan measurements. The
 
 ## SLAM Toolbox and Nav2 runtime deployment
 
-The SLAM Toolbox and Nav2 stack now run in two ARM64-compatible ROS 2 Humble sidecar containers alongside the existing `autofleet-desktop` simulator. The deployment instructions and scripts are in [`deployment/physical_ai/README.md`](../deployment/physical_ai/README.md).
+The SLAM Toolbox and Nav2 stack run in two ARM64-compatible ROS 2 Humble sidecar containers alongside the existing `autofleet-desktop` simulator. Deployment instructions and scripts are in [`deployment/physical_ai/README.md`](../deployment/physical_ai/README.md).
 
 Verified runtime components:
 
-- A geometric LiDAR self-filter uses the measured LiDAR-to-chassis transform and the actual chassis-plus-wheel footprint. It publishes `/model/vehicle_blue/scan_filtered`, leaving external obstacle returns intact.
+- A geometric LiDAR self-filter uses the measured LiDAR-to-chassis transform and the actual chassis-plus-wheel footprint. It publishes `/model/vehicle_blue/scan_filtered`.
 - SLAM Toolbox consumes that scan, publishes `/map` as an occupancy grid and publishes the `map -> vehicle_blue/odom` transform.
 - Nav2's seven managed lifecycle nodes become active: controller, smoother, planner, behavior server, BT navigator, waypoint follower and velocity smoother.
 - Both global and local costmaps publish; their obstacle layers subscribe to the filtered LiDAR scan.
 - `/navigate_to_pose` and `/navigate_through_poses` action servers are available.
 - A guarded velocity relay connects Nav2's smoothed output to the Gazebo command topic. Its limits are simulation configuration, not a physical-robot safety certificate.
-- The Docker Nav2 healthcheck uses ROS lifecycle readiness and the filtered scan publisher.
+- Nav2 starts with built-in lifecycle auto-start disabled. A deterministic bring-up script configures and activates all seven lifecycle nodes in order.
+- The Docker healthcheck uses an in-process ROS 2 lifecycle and LiDAR graph probe.
 
-### Measured short-goal results
+### Strict short-goal results
 
-Three same-heading forward goals were executed through Nav2's `NavigateToPose` action on 2026-12-03. All returned `SUCCEEDED`:
+The controller XY goal tolerance was tightened to 0.05 m. Four repeated 0.20 m same-heading forward goals were executed through Nav2's `NavigateToPose` action on 2026-12-03. All returned `SUCCEEDED`:
 
-| Requested distance | Final position error | Final yaw error | Elapsed wall time |
-|---:|---:|---:|---:|
-| 0.30 m | 0.1432 m | 0.0123 rad | 4.868 s |
-| 0.20 m | 0.1402 m | 0.0000 rad | 2.273 s |
-| 0.20 m | 0.1419 m | 0.0000 rad | 2.271 s |
+| Trial | Achieved displacement | Final position error | Final yaw error | Elapsed wall time |
+|---:|---:|---:|---:|---:|
+| 1 | 0.1581 m | 0.0419 m | 0.0000 rad | 4.080 s |
+| 2 | 0.1580 m | 0.0420 m | 0.0000 rad | 4.281 s |
+| 3 | 0.1581 m | 0.0419 m | 0.0000 rad | 4.264 s |
+| 4 | 0.1581 m | 0.0419 m | 0.0000 rad | 4.276 s |
+| **Mean** | **0.1581 m** | **0.0419 m** | **0.0000 rad** | **4.225 s** |
 
-The configured position tolerance is 0.15 m. These results demonstrate short forward-goal execution in the simulation only; they are not a long-route success-rate benchmark or evidence of full-arena obstacle avoidance.
+These results support short straight-line goal execution in the simulation only. They are not a long-route success-rate benchmark or evidence of complete-arena obstacle avoidance. Earlier looser-tolerance records remain in the CSV and are labelled with their 0.15 m tolerance.
+
+The reproducible benchmark reads the live map-frame pose and configured goal tolerance. Results, including achieved displacement, are appended to `data/maps/nav2_goal_trials.csv`.
 
 ### Mapping scope and remaining validation
 

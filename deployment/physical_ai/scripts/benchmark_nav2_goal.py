@@ -14,6 +14,7 @@ from nav2_msgs.action import NavigateToPose
 from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.time import Time
+from rcl_interfaces.srv import GetParameters
 from tf2_ros import Buffer, TransformListener
 
 
@@ -23,6 +24,9 @@ class Nav2GoalBenchmark(Node):
         self.client = ActionClient(self, NavigateToPose, "/navigate_to_pose")
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
+        self.parameters_client = self.create_client(
+            GetParameters, "/controller_server/get_parameters"
+        )
 
     def map_pose(self):
         transform = self.tf_buffer.lookup_transform(
@@ -35,6 +39,20 @@ class Nav2GoalBenchmark(Node):
             1.0 - 2.0 * (q.y * q.y + q.z * q.z),
         )
         return float(p.x), float(p.y), yaw
+
+    def goal_tolerance(self, timeout: float = 10.0) -> float:
+        if not self.parameters_client.wait_for_service(timeout_sec=timeout):
+            raise RuntimeError("Controller parameter service is unavailable")
+        request = GetParameters.Request()
+        request.names = ["goal_checker.xy_goal_tolerance"]
+        future = self.parameters_client.call_async(request)
+        rclpy.spin_until_future_complete(self, future, timeout_sec=timeout)
+        if not future.done() or future.result() is None:
+            raise RuntimeError("Could not read Nav2 XY goal tolerance")
+        values = future.result().values
+        if len(values) != 1 or not math.isfinite(values[0].double_value):
+            raise RuntimeError("Nav2 returned an invalid XY goal tolerance")
+        return float(values[0].double_value)
 
 
 def append_trial(path: Path, row: dict[str, object]) -> None:
@@ -49,7 +67,7 @@ def append_trial(path: Path, row: dict[str, object]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--distance", type=float, default=0.30)
+    parser.add_argument("--distance", type=float, default=0.20)
     parser.add_argument("--timeout", type=float, default=60.0)
     parser.add_argument(
         "--csv",
@@ -75,12 +93,12 @@ def main() -> int:
         else:
             raise RuntimeError("Could not obtain map -> vehicle_blue/chassis transform")
 
+        xy_tolerance = node.goal_tolerance()
         goal_x = start_x + distance * math.cos(start_yaw)
         goal_y = start_y + distance * math.sin(start_yaw)
 
         goal = NavigateToPose.Goal()
         goal.pose.header.frame_id = "map"
-        # A zero stamp asks Nav2 to use the latest available TF transform.
         goal.pose.pose.position.x = goal_x
         goal.pose.pose.position.y = goal_y
         goal.pose.pose.position.z = 0.0
@@ -114,7 +132,6 @@ def main() -> int:
             }
             status = status_codes.get(int(result.status), f"STATUS_{result.status}")
 
-        # Let odometry / SLAM TF settle after the action result.
         settle_until = time.monotonic() + 1.0
         final_x, final_y, final_yaw = start_x, start_y, start_yaw
         while time.monotonic() < settle_until:
@@ -128,12 +145,16 @@ def main() -> int:
         yaw_error = abs(
             (final_yaw - start_yaw + math.pi) % (2.0 * math.pi) - math.pi
         )
+        achieved_displacement = math.hypot(
+            final_x - start_x, final_y - start_y
+        )
         elapsed = time.monotonic() - started
 
         row = {
             "timestamp_unix": round(time.time(), 3),
             "status": status,
             "distance_requested_m": round(distance, 4),
+            "xy_goal_tolerance_m": round(xy_tolerance, 4),
             "start_x_map_m": round(start_x, 4),
             "start_y_map_m": round(start_y, 4),
             "start_yaw_rad": round(start_yaw, 4),
@@ -142,6 +163,7 @@ def main() -> int:
             "final_x_map_m": round(final_x, 4),
             "final_y_map_m": round(final_y, 4),
             "final_yaw_rad": round(final_yaw, 4),
+            "achieved_displacement_m": round(achieved_displacement, 4),
             "final_position_error_m": round(position_error, 4),
             "final_yaw_error_rad": round(yaw_error, 4),
             "elapsed_wall_s": round(elapsed, 3),

@@ -156,30 +156,26 @@ RoboFix now has a runnable ROS 2 Humble SLAM Toolbox + Nav2 deployment alongside
 
 - A geometry-based LiDAR self-filter removes scan endpoints inside the measured chassis-and-wheel footprint and publishes `/model/vehicle_blue/scan_filtered`.
 - SLAM Toolbox consumes the filtered scan, publishes an occupancy grid on `/map`, and maintains the `map -> vehicle_blue/odom` transform.
-- Nav2's controller, planner, smoother, behavior server, BT navigator, waypoint follower and velocity smoother all reach the `active` lifecycle state.
+- Nav2's controller, planner, smoother, behavior server, BT navigator, waypoint follower and velocity smoother all reach the `active` lifecycle state through an explicit, ordered bring-up script.
 - Global and local costmaps consume filtered LiDAR obstacle observations. Nav2 exposes `/navigate_to_pose` and `/navigate_through_poses`.
 - A guarded relay carries Nav2's smoothed output to `/model/vehicle_blue/cmd_vel`, with conservative speed caps, reverse blocked and a command watchdog.
-- The Docker healthcheck verifies Nav2 lifecycle readiness and the filtered LiDAR publisher.
+- The Docker healthcheck uses a single in-process ROS 2 probe for lifecycle readiness and the filtered LiDAR publisher.
 
-**Measured short-goal trials (Gazebo, 3 December 2026):**
+**Strict measured short-goal trials (Gazebo, 3 December 2026; XY goal tolerance 0.05 m):**
 
-| Requested distance | Nav2 result | Final position error | Final yaw error | Elapsed |
-|---:|---|---:|---:|---:|
-| 0.30 m | SUCCEEDED | 0.1432 m | 0.0123 rad | 4.868 s |
-| 0.20 m | SUCCEEDED | 0.1402 m | 0.0000 rad | 2.273 s |
-| 0.20 m | SUCCEEDED | 0.1419 m | 0.0000 rad | 2.271 s |
+| Trial | Requested distance | Achieved displacement | Final position error | Final yaw error | Elapsed |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 0.20 m | 0.1581 m | 0.0419 m | 0.0000 rad | 4.080 s |
+| 2 | 0.20 m | 0.1580 m | 0.0420 m | 0.0000 rad | 4.281 s |
+| 3 | 0.20 m | 0.1581 m | 0.0419 m | 0.0000 rad | 4.264 s |
+| 4 | 0.20 m | 0.1581 m | 0.0419 m | 0.0000 rad | 4.276 s |
+| **Mean** | **0.20 m** | **0.1581 m** | **0.0419 m** | **0.0000 rad** | **4.225 s** |
 
-All three short forward goals finished within the configured 0.15 m position tolerance. The reproducible test script appends map-frame results to `data/maps/nav2_goal_trials.csv`.
+All four short forward goals returned `SUCCEEDED` within the configured 0.05 m position tolerance. Five earlier records used a looser 0.15 m tolerance; they remain in the CSV with their tolerance recorded but are excluded from this stricter baseline. The reproducible benchmark logs configured tolerance, achieved displacement and map-frame error in `data/maps/nav2_goal_trials.csv`.
 
 **Limitations:** the saved occupancy grids are partial local maps, not a completed map of the full arena. Only short forward goals have been benchmarked; longer multi-obstacle navigation, full-arena exploration, loop-closure performance and recovery behaviour still need systematic testing. Collision checking remains enabled. No physical robot has been tested or authorized by this integration.
 
 Deployment, verification and map/benchmark instructions: [`deployment/physical_ai/README.md`](deployment/physical_ai/README.md). Integration details and measured limitations: [`docs/PHYSICAL_AI_INTEGRATION.md`](docs/PHYSICAL_AI_INTEGRATION.md).
-
-### 11. Evidence-Based Case Workbench
-
-The companion AutoFleet-Edge repository contains a ROS 2 `autofleet_navigation` package with an odometry TF broadcaster, a static LiDAR transform, a SLAM Toolbox mapping configuration and a Nav2 configuration with LiDAR obstacle layers, a rectangular robot footprint and conservative Regulated Pure Pursuit settings.
-
-The live LiDAR and TF layers have been tested. SLAM Toolbox and Nav2 runtime packages could not be installed in the development container because the configured ROS package repositories returned HTTP 403. Therefore mapping, map saving, Nav2 goal execution, obstacle avoidance and autonomous recovery are not represented as completed features. See [`docs/PHYSICAL_AI_INTEGRATION.md`](docs/PHYSICAL_AI_INTEGRATION.md) and the companion [`AutoFleet navigation notes`](https://github.com/abhi1228-DAM/autofleet-edge/blob/feature/physical-ai-integration/docs/PHYSICAL_AI_NAVIGATION.md).
 
 ### 11. Evidence-Based Case Workbench
 
@@ -485,7 +481,7 @@ Potential future improvements include:
 - Better source-side versus receiving-side message comparison.
 - Improved diagnostic confidence and evidence tracking.
 - Expanded automated integration tests.
-- Live SLAM Toolbox mapping and Nav2 obstacle-aware navigation after the runtime packages are installed and verified.
+- Full-arena SLAM exploration, longer multi-obstacle Nav2 routes, systematic recovery tests and ground-truth navigation benchmarking.
 - Additional sensor and controller diagnostics.
 - More detailed diagnostic history and report export.
 - Controlled baseline-versus-upgrade navigation experiments with independent ground truth.

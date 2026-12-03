@@ -108,7 +108,7 @@ echo "SLAM map publisher is ready. Starting Nav2..."
 docker run -d \
   --name robofix-nav2 \
   "${COMMON_ARGS[@]}" \
-  --health-cmd "bash -lc 'source /opt/ros/humble/setup.bash && ros2 lifecycle get /controller_server | grep active >/dev/null && ros2 lifecycle get /planner_server | grep active >/dev/null && ros2 topic info /model/vehicle_blue/scan_filtered | grep \"Publisher count: 1\" >/dev/null'" \
+  --health-cmd "bash -lc 'source /opt/ros/humble/setup.bash && python3 /config/nav2_healthcheck.py'" \
   --health-interval 10s \
   --health-timeout 5s \
   --health-start-period 30s \
@@ -120,10 +120,19 @@ docker run -d \
   --volume "$SCRIPT_DIR/wait_nav2_active.py:/config/wait_nav2_active.py:ro" \
   --volume "$SCRIPT_DIR/cmd_vel_relay.py:/config/cmd_vel_relay.py:ro" \
   --volume "$SCRIPT_DIR/benchmark_nav2_goal.py:/config/benchmark_nav2_goal.py:ro" \
+  --volume "$SCRIPT_DIR/bringup_nav2.py:/config/bringup_nav2.py:ro" \
+  --volume "$SCRIPT_DIR/nav2_healthcheck.py:/config/nav2_healthcheck.py:ro" \
   --volume "$MAP_DIR:/maps" \
   --entrypoint bash \
   husarion/navigation2:humble \
-  -lc 'source /opt/ros/humble/setup.bash && exec ros2 launch /config/nav2_with_robot.launch.py params_file:=/config/nav2_params.yaml use_sim_time:=true autostart:=true' >/dev/null
+  -lc 'source /opt/ros/humble/setup.bash && exec ros2 launch /config/nav2_with_robot.launch.py params_file:=/config/nav2_params.yaml use_sim_time:=true autostart:=false' >/dev/null
+
+echo "Activating Nav2 lifecycle nodes in a deterministic order..."
+if ! docker exec robofix-nav2 bash -lc 'source /opt/ros/humble/setup.bash && python3 /config/bringup_nav2.py --timeout 90'; then
+  echo "ERROR: Explicit Nav2 lifecycle bring-up failed. Recent logs:" >&2
+  docker logs --tail 180 robofix-nav2 >&2 || true
+  exit 1
+fi
 
 if ! docker exec robofix-nav2 bash -lc 'source /opt/ros/humble/setup.bash && python3 /config/wait_nav2_active.py --timeout 90'; then
   echo "ERROR: Nav2 did not activate every lifecycle node. Recent logs:" >&2
