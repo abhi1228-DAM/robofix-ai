@@ -1,0 +1,435 @@
+import json
+from live_odometry import collect_live_odometry
+from streamlit.components.v1 import html
+import streamlit as st
+
+
+DASHBOARD_CSS = r"""
+<style>
+.stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"] {
+    background:
+      radial-gradient(ellipse at 80% 3%, rgba(0,125,255,.12), transparent 34%),
+      linear-gradient(145deg, #050a13 0%, #071426 54%, #050a13 100%) !important;
+    color: #eaf4ff;
+}
+[data-testid="stHeader"] { background: rgba(4,10,20,.86); }
+.block-container { max-width: 1500px; padding-top: 1.15rem; }
+h1,h2,h3 { color: #eef7ff !important; letter-spacing: -.025em; }
+[data-testid="stTabs"] { margin-top: 14px; }
+[data-testid="stTabs"] button[role="tab"] {
+  color: #93abc8; font-weight: 700; padding: 12px 15px;
+}
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
+  color: #74caff; background: rgba(23,89,151,.18);
+}
+[data-testid="stTabs"] [data-baseweb="tab-highlight"] {
+  background: #36adff; height: 3px;
+}
+.stButton > button, .stDownloadButton > button {
+  border: 1px solid rgba(73,171,255,.4); border-radius: 10px;
+  background: linear-gradient(110deg,#10558d,#117fc1);
+  color: white; font-weight: 700; transition: .2s ease;
+}
+.stButton > button:hover, .stDownloadButton > button:hover {
+  border-color: #8bd5ff; color: white;
+  box-shadow: 0 0 20px rgba(30,151,255,.2);
+}
+[data-testid="stMetric"] {
+  padding: 14px 16px; border-radius: 12px;
+  border: 1px solid rgba(83,157,224,.2);
+  background: linear-gradient(145deg,rgba(17,43,72,.65),rgba(7,20,38,.72));
+}
+[data-testid="stMetricLabel"] { color: #9bb5d5 !important; }
+[data-testid="stMetricValue"] { color: #eaf6ff !important; }
+[data-testid="stExpander"] {
+  border: 1px solid rgba(83,157,224,.2); border-radius: 12px;
+  background: rgba(9,25,46,.55);
+}
+hr { border-color: rgba(85,158,226,.18); }
+</style>
+"""
+
+SCENE_HTML = r"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050d19;color:#e8f5ff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#shell{position:relative;width:100%;height:570px;overflow:hidden;border:1px solid rgba(78,164,239,.24);border-radius:20px;background:radial-gradient(ellipse at 50% 44%,#102b49 0%,#09192e 48%,#050d19 100%);box-shadow:0 22px 65px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.045)}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+#topbar{position:absolute;z-index:3;left:25px;right:25px;top:20px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+.brand{font-size:11px;font-weight:800;letter-spacing:.2em;color:#76caff;text-transform:uppercase}
+.heading{font-size:clamp(25px,3.5vw,39px);font-weight:850;letter-spacing:-.055em;margin-top:6px;color:#f4f9ff}
+.heading span{color:#48baff;text-shadow:0 0 23px rgba(38,163,255,.35)}
+.sub{font-size:12px;line-height:1.5;color:#9db6d3;margin-top:5px}
+.pill{border:1px solid rgba(79,172,245,.35);background:rgba(5,19,37,.7);border-radius:9px;padding:9px 12px;font-size:10px;font-weight:750;letter-spacing:.11em;color:#a9d9ff;backdrop-filter:blur(10px);white-space:nowrap}
+#modules{position:absolute;z-index:3;right:22px;top:105px;width:220px;display:flex;flex-direction:column;gap:9px;pointer-events:none}
+.module{padding:11px 12px;border:1px solid rgba(84,169,236,.25);border-radius:11px;background:rgba(4,17,33,.72);box-shadow:0 9px 24px rgba(0,0,0,.17);backdrop-filter:blur(8px)}
+.module b{display:block;font-size:10px;letter-spacing:.09em;color:#d9efff}
+.module span{display:block;margin-top:5px;font-size:9px;letter-spacing:.035em;color:#82a7cb;line-height:1.45}.module span+span{font-size:8px;color:#a9c7df}.module .lamp.stale{background:#f0b44d;box-shadow:0 0 9px #f0b44d}.module .lamp.off{background:#70849a;box-shadow:none}
+.lamp{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;background:#49d9bb;box-shadow:0 0 10px #49d9bb}
+#bottom{position:absolute;z-index:3;left:22px;right:22px;bottom:16px;display:flex;justify-content:space-between;align-items:end;gap:12px;pointer-events:none}
+.note{font-size:9px;line-height:1.55;color:#7394b6;letter-spacing:.11em;text-transform:uppercase}
+.hint{font-size:9px;color:#a2c8e8;border:1px solid rgba(87,160,220,.25);background:rgba(4,17,33,.7);border-radius:8px;padding:7px 10px}
+#fallback{display:none;position:absolute;inset:100px 20px 55px;align-items:center;justify-content:center;text-align:center;color:#a8c3dc;font-size:13px;padding:20px}
+@media(max-width:650px){#shell{height:540px}#modules{top:auto;bottom:65px;right:12px;width:142px}.module{padding:8px}.sub{max-width:280px}.pill{font-size:8px;padding:7px}#bottom{left:13px;right:13px}.note{max-width:190px}}
+</style>
+</head>
+<body>
+<div id="shell">
+  <canvas id="scene"></canvas>
+  <div id="topbar">
+    <div>
+      <div class="brand">Single-robot diagnostics environment</div>
+      <div class="heading">ROBOFIX <span>AI</span></div>
+      <div class="sub">Observe. Investigate. Verify. &nbsp;|&nbsp; Single-robot ROS 2 digital twin</div>
+    </div>
+    <div class="pill" id="connection-pill">CONNECTING TO ROS 2 ODOMETRY</div>
+  </div>
+  <div id="modules">
+    <div class="module"><b><i class="lamp" id="blue-lamp"></i>BLUE VEHICLE</b><span id="blue-state">Waiting for ROS 2 odometry</span><span id="blue-data">No sample received yet</span></div>
+    <div class="module"><b>ROS 2 / ODOMETRY</b><span id="connection-detail">Sampling position, quaternion and twist</span></div>
+    <div class="module"><b>PERCEPTION INPUTS</b><span id="perception-state">Camera / LiDAR topics not present in inspected topic list</span></div>
+  </div>
+    <div id="fallback">The 3D scene couldn't load. Check that this browser can reach the Three.js CDN, then refresh RoboFix AI.</div>
+  <div id="bottom">
+    <div class="note">LIVE ODOMETRY DIGITAL TWIN<br>One blue robot · measured pose, heading and trajectory</div>
+    <div class="hint">DRAG TO ROTATE &nbsp;·&nbsp; SCROLL TO ZOOM</div>
+  </div>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+try {
+  const THREE = await import('three');
+  const { OrbitControls } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js');
+
+  const canvas = document.getElementById('scene');
+  const host = document.getElementById('shell');
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x071426, 11, 27);
+
+  const camera = new THREE.PerspectiveCamera(38, host.clientWidth / host.clientHeight, .1, 80);
+  camera.position.set(7.4, 5.6, 9.4);
+
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(host.clientWidth, host.clientHeight, false);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 1.0, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = .055;
+  controls.minDistance = 5.2;
+  controls.maxDistance = 15;
+  controls.maxPolarAngle = Math.PI * .48;
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = .38;
+
+  scene.add(new THREE.HemisphereLight(0xa8d8ff, 0x101b2c, 2.0));
+  const key = new THREE.DirectionalLight(0xd6edff, 3.1);
+  key.position.set(5, 9, 6); key.castShadow = true;
+  key.shadow.mapSize.set(2048,2048); scene.add(key);
+  const blue = new THREE.PointLight(0x168fff, 33, 13); blue.position.set(-4,3,2); scene.add(blue);
+  const cyan = new THREE.PointLight(0x25d9ff, 19, 10); cyan.position.set(3,3,-3); scene.add(cyan);
+
+  const mat = (color, metalness=.45, roughness=.34, emissive=0x000000) =>
+    new THREE.MeshStandardMaterial({color, metalness, roughness, emissive, emissiveIntensity:.7});
+  const navy = mat(0x14283c,.72,.3), bodyBlue = mat(0x17618d,.68,.27), silver = mat(0x9db9ca,.78,.25), dark = mat(0x071321,.65,.36), rubber = mat(0x101a25,.1,.82), cyanMat = mat(0x32c9ff,.32,.22,0x0877b2), glass = new THREE.MeshPhysicalMaterial({color:0x0c3352,metalness:.3,roughness:.1,transparent:true,opacity:.72,clearcoat:1});
+
+  const box = (w,h,d,material,x,y,z,parent=scene, bevel=0) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
+    mesh.position.set(x,y,z); mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
+  };
+  const cyl = (r1,r2,h,material,x,y,z,parent=scene,segments=32) => {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);
+    mesh.position.set(x,y,z); mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
+  };
+  const sphere = (r,material,x,y,z,parent=scene) => {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r,24,18),material);
+    mesh.position.set(x,y,z); mesh.castShadow=true; parent.add(mesh); return mesh;
+  };
+
+  // Industrial floor and compact robot-cell platform.
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40,40), mat(0x081321,.25,.88));
+  floor.rotation.x=-Math.PI/2; floor.position.y=-.03; floor.receiveShadow=true; scene.add(floor);
+  const grid = new THREE.GridHelper(30,60,0x1a5278,0x102a43); grid.position.y=-.012; scene.add(grid);
+  box(5.7,.22,4.2,mat(0x1b2a3b,.78,.34),-.2,.08,0);
+  box(5.5,.035,4,mat(0x0a1b2d,.55,.42),-.2,.205,0);
+  const edgeMat = new THREE.MeshStandardMaterial({color:0x137fb4,emissive:0x07517d,emissiveIntensity:1.2,metalness:.6,roughness:.25});
+  for (const z of [-2.04,2.04]) box(5.35,.022,.025,edgeMat,-.2,.23,z);
+  for (const x of [-2.96,2.56]) box(.025,.022,4.05,edgeMat,x,.23,0);
+
+  // Mobile robot base: machined chassis, bumper, four drive wheels and hubs.
+  const rover = new THREE.Group(); scene.add(rover); rover.position.set(-.8,.23,-1.0);
+  box(2.55,.48,1.65,navy,0,.42,0,rover);
+  box(2.35,.12,1.48,bodyBlue,0,.69,0,rover);
+  box(2.28,.13,1.43,mat(0x17364f,.8,.25),0,.79,0,rover);
+  box(2.62,.16,1.73,mat(0x0a1724,.35,.5),0,.34,0,rover);
+  // Front/rear bumpers and trim.
+  box(.10,.18,1.48,silver,1.30,.40,0,rover);
+  box(.10,.18,1.48,silver,-1.30,.40,0,rover);
+  for (const z of [-.91,.91]) {
+    for (const x of [-.87,.87]) {
+      const wheel = cyl(.30,.30,.17,rubber,x,.32,z,rover,40);
+      wheel.rotation.z=Math.PI/2;
+      const hub = cyl(.15,.15,.18,silver,x,.32,z,rover,32); hub.rotation.z=Math.PI/2;
+      const hub2 = cyl(.075,.075,.19,bodyBlue,x,.32,z,rover,24); hub2.rotation.z=Math.PI/2;
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/5;
+        const stud=sphere(.018,cyanMat,x+Math.cos(a)*.105,.32+Math.sin(a)*.105,z+(z>0?.095:-.095),rover);
+      }
+    }
+  }
+  // Sensor deck, LiDAR drum, RGB-D camera and status strips.
+  box(.78,.12,.62,silver,-.25,.91,-.08,rover);
+  cyl(.27,.30,.14,dark,-.18,1.04,-.08,rover,48);
+  const lidar = cyl(.235,.235,.09,cyanMat,-.18,1.15,-.08,rover,48);
+  const lidarTop = cyl(.20,.20,.035,navy,-.18,1.22,-.08,rover,48);
+  const lidarRing = new THREE.Mesh(new THREE.TorusGeometry(.23,.014,8,56),cyanMat); lidarRing.rotation.x=Math.PI/2; lidarRing.position.set(-.18,1.17,-.08); rover.add(lidarRing);
+  box(.32,.16,.15,dark,1.12,.87,.0,rover);
+  const lens = sphere(.065,cyanMat,1.29,.89,.04,rover);
+  for(const z of [-.58,.58]){
+    const strip=box(.025,.035,.35,cyanMat,1.27,.53,z,rover);
+  }
+
+  // Six-axis industrial manipulator mounted on the mobile base.
+  const armBase = new THREE.Group(); armBase.position.set(.35,.91,.10); rover.add(armBase);
+  cyl(.43,.48,.18,dark,0,.07,0,armBase,48);
+  cyl(.32,.34,.18,silver,0,.22,0,armBase,48);
+  const shoulder = new THREE.Group(); shoulder.position.set(0,.30,0); armBase.add(shoulder);
+  sphere(.28,bodyBlue,0,0,0,shoulder);
+  cyl(.19,.19,.46,navy,0,.14,0,shoulder,40).rotation.z=-.42;
+  const upper = box(.30,.91,.34,bodyBlue,0,.57,0,shoulder);
+  upper.rotation.z=-.42;
+  const upperPanel=box(.13,.64,.355,silver,-.015,.58,.0,shoulder); upperPanel.rotation.z=-.42;
+  const elbow = new THREE.Group(); elbow.position.set(.36,1.00,0); shoulder.add(elbow);
+  sphere(.24,navy,0,0,0,elbow);
+  cyl(.21,.21,.20,silver,0,0,.02,elbow,40);
+  const forearm=box(.24,.78,.26,navy,.10,.40,0,elbow); forearm.rotation.z=-.24;
+  const forearmPanel=box(.13,.55,.275,bodyBlue,.09,.42,.0,elbow); forearmPanel.rotation.z=-.24;
+  const wrist = new THREE.Group(); wrist.position.set(.22,.79,0); elbow.add(wrist);
+  sphere(.16,silver,0,0,0,wrist);
+  const tool = box(.18,.24,.22,dark,.04,.14,0,wrist); tool.rotation.z=.18;
+  // Two-finger gripper.
+  const fingerL=box(.055,.25,.07,silver,.12,.30,.09,wrist); fingerL.rotation.z=-.12;
+  const fingerR=box(.055,.25,.07,silver,.12,.30,-.09,wrist); fingerR.rotation.z=-.12;
+  const tipL=box(.07,.06,.08,cyanMat,.13,.43,.09,wrist);
+  const tipR=box(.07,.06,.08,cyanMat,.13,.43,-.09,wrist);
+
+  // Workpiece station: a small component on the inspection pad.
+  const work = new THREE.Group(); work.position.set(1.78,.34,-.92); scene.add(work);
+  box(.88,.12,.78,mat(0x25394c,.78,.28),0,0,0,work);
+  box(.46,.25,.42,mat(0x9baebd,.82,.22),0,.18,0,work);
+  cyl(.10,.10,.08,cyanMat,0,.36,0,work,32);
+  for(const x of [-.37,.37]) for(const z of [-.30,.30]) cyl(.035,.035,.05,silver,x,.085,z,work,16);
+
+  // Transparent diagnostic hologram panels.
+  function panelTexture(title, rows, accent='#51c7ff'){
+    const c=document.createElement('canvas'); c.width=512; c.height=300;
+    const g=c.getContext('2d');
+    g.fillStyle='rgba(5,17,33,.90)'; g.fillRect(0,0,512,300);
+    g.strokeStyle=accent; g.lineWidth=3; g.strokeRect(2,2,508,296);
+    g.fillStyle=accent; g.font='bold 23px Arial'; g.fillText(title,24,43);
+    g.strokeStyle='rgba(91,176,231,.35)'; g.beginPath();g.moveTo(24,60);g.lineTo(488,60);g.stroke();
+    rows.forEach((row,i)=>{
+      const y=99+i*43; g.fillStyle='#d9edff';g.font='17px Arial';g.fillText(row,25,y);
+      g.fillStyle=accent;g.fillRect(25,y+10,Math.max(45,300-i*48),4);
+    });
+    return new THREE.CanvasTexture(c);
+  }
+  function hologram(title, rows, x,y,z, rotationY=0){
+    const texture=panelTexture(title,rows);
+    const material=new THREE.MeshBasicMaterial({map:texture,transparent:true,opacity:.86,side:THREE.DoubleSide,depthWrite:false});
+    const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1.75,1.02),material);
+    mesh.position.set(x,y,z);mesh.rotation.y=rotationY;scene.add(mesh);return mesh;
+  }
+  hologram('ROS 2 / GRAPH',['NODE DISCOVERY','TOPIC INSPECTION','BRIDGE STATUS'],-2.85,2.15,-1.55,.32);
+  hologram('GAZEBO / TELEMETRY',['ODOMETRY STREAMS','FREQUENCY CHECK','REAL-TIME FACTOR'],2.70,2.25,-1.40,-.34);
+  hologram('ROBOFIX / AI',['INCIDENT EVIDENCE','LOCAL MODEL REVIEW','HUMAN APPROVAL'],2.95,1.05,.05,-.50);
+
+  // Work-cell light bars and floating scan particles.
+  const beaconMat = new THREE.MeshStandardMaterial({color:0x31caff,emissive:0x087db9,emissiveIntensity:2});
+  for(const [x,z] of [[-2.45,-1.6],[2.15,-1.6],[-2.45,1.55],[2.15,1.55]]){
+    cyl(.045,.045,.42,navy,x,.49,z,scene,20);
+    sphere(.09,beaconMat,x,.73,z,scene);
+  }
+  const particleGeometry=new THREE.BufferGeometry();
+  const particlePositions=[];
+  for(let i=0;i<95;i++) particlePositions.push((Math.random()-.5)*9,Math.random()*3.8,(Math.random()-.5)*7);
+  particleGeometry.setAttribute('position',new THREE.Float32BufferAttribute(particlePositions,3));
+  const particles=new THREE.Points(particleGeometry,new THREE.PointsMaterial({color:0x5abfff,size:.025,transparent:true,opacity:.52}));scene.add(particles);
+
+  // A restrained moving scan arc around the LiDAR: decorative, not sensor data.
+  const sweep = new THREE.Mesh(new THREE.TorusGeometry(1.05,.012,5,100,Math.PI*.82),new THREE.MeshBasicMaterial({color:0x32bfff,transparent:true,opacity:.48}));
+  sweep.rotation.x=Math.PI/2; sweep.position.set(-.83,1.48,-.08); rover.add(sweep);
+
+  const clock = new THREE.Clock();
+  function resize(){
+    const w=host.clientWidth,h=host.clientHeight;
+    camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
+  }
+  new ResizeObserver(resize).observe(host);
+  function updateVehiclePose(robot, state, laneZ){
+    if (!state || !['LIVE','STALE'].includes(state.status)) return;
+    if (![state.position_x_m,state.position_y_m,state.yaw_rad].every(Number.isFinite)) return;
+    const scale = LIVE_ODOMETRY.display_scale || 0.45;
+    const targetX = -.8 + state.position_x_m * scale;
+    const targetZ = laneZ + state.position_y_m * scale;
+    robot.position.x += (targetX - robot.position.x) * .16;
+    robot.position.z += (targetZ - robot.position.z) * .16;
+    const targetYaw = -state.yaw_rad;
+    const yawDelta = Math.atan2(Math.sin(targetYaw - robot.rotation.y), Math.cos(targetYaw - robot.rotation.y));
+    robot.rotation.y += yawDelta * .16;
+  }
+
+  function setVehicleReadout(key, state){
+    const stateEl = document.getElementById(key + '-state');
+    const dataEl = document.getElementById(key + '-data');
+    const lamp = document.getElementById(key + '-lamp');
+    const live = state && state.status === 'LIVE';
+    const stale = state && state.status === 'STALE';
+    if (lamp) lamp.className = 'lamp' + (live ? '' : stale ? ' stale' : ' off');
+    if (!state || (!live && !stale)){
+      if (stateEl) stateEl.textContent = 'NO CURRENT ODOMETRY';
+      if (dataEl) dataEl.textContent = (state && state.error) ? state.error : 'No valid sample received';
+      return;
+    }
+    const prefix = live ? 'LIVE' : 'STALE · LAST KNOWN';
+    if (stateEl) stateEl.textContent = prefix + ' · ' + state.motion_state;
+    if (dataEl){
+      dataEl.textContent = 'X ' + state.position_x_m.toFixed(3) + ' m · Y ' + state.position_y_m.toFixed(3) + ' m · Vx ' + state.linear_x_mps.toFixed(3) + ' m/s · ωz ' + state.angular_z_radps.toFixed(3) + ' rad/s';
+    }
+  }
+
+  function updateExplanation(){
+    const b = LIVE_ODOMETRY.blue || {};
+    const blueLive = b.status === 'LIVE';
+    const pill = document.getElementById('connection-pill');
+    const summary = document.getElementById('connection-detail');
+    const perception = document.getElementById('perception-state');
+    const note = document.querySelector('#bottom .note');
+    if (pill) pill.textContent = blueLive ? 'BLUE ROBOT ODOMETRY LIVE' : 'NO FRESH BLUE ROBOT ODOMETRY';
+    if (summary) summary.textContent = 'Blue robot: ' + (b.status || 'UNAVAILABLE');
+    if (perception) perception.textContent = (LIVE_ODOMETRY.perception && LIVE_ODOMETRY.perception.explanation) || 'Camera / LiDAR status unavailable';
+    if (note){
+      if (b.status === 'LIVE') {
+        note.textContent = 'BLUE ROBOT: ' + b.motion_state + ' — ' + b.motion_explanation + ' Pose and velocity are from the latest nav_msgs/Odometry sample.';
+      } else if (b.status === 'STALE') {
+        note.textContent = 'BLUE ROBOT: showing the last valid odometry pose; the latest sample could not be collected.';
+      } else {
+        note.textContent = 'BLUE ROBOT: no valid odometry sample; no motion is inferred.';
+      }
+    }
+  }
+
+  // ROBOFIX_TRAJECTORY_V3: draw the path from measured odometry history.
+  const trajectoryLines = {};
+  function drawMeasuredTrajectory(key, color, laneZ){
+    const samples = (LIVE_ODOMETRY.trajectories || {})[key] || [];
+    if (samples.length < 2) return;
+    const scale = LIVE_ODOMETRY.display_scale || 2.0;
+    const points = samples.map(([x,y]) => new THREE.Vector3(-.8 + x*scale, .245, laneZ + y*scale));
+    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+    const material = new THREE.LineBasicMaterial({color, transparent:true, opacity:.82});
+    const line = new THREE.Line(geometry, material);
+    scene.add(line);
+    trajectoryLines[key] = line;
+    const marker = new THREE.Mesh(
+      new THREE.SphereGeometry(.045, 12, 10),
+      new THREE.MeshBasicMaterial({color})
+    );
+    marker.position.copy(points[points.length - 1]);
+    scene.add(marker);
+  }
+  drawMeasuredTrajectory('blue', 0x39baff, -1.0);
+
+  function animate(){
+    requestAnimationFrame(animate);
+    const t=clock.getElapsedTime();
+    const blueState = LIVE_ODOMETRY.blue || {};
+    updateVehiclePose(rover, blueState, -1.0);
+    setVehicleReadout('blue', blueState);
+    updateExplanation();
+    // Only the background particles move decoratively. Robot pose is data-driven;
+    // arm joints and LiDAR hardware are not animated because no joint-state or scan topic is available.
+    particles.rotation.y=t*.008;
+    controls.update();renderer.render(scene,camera);
+  }
+  animate();
+  window.addEventListener('resize',resize);
+} catch (error) {
+  console.error('RoboFix 3D scene failed to initialize:', error);
+  document.getElementById('fallback').style.display='flex';
+}
+</script>
+</body>
+</html>
+"""
+
+
+def _render_scene_snapshot(snapshot):
+    payload = json.dumps(snapshot, separators=(",", ":"), allow_nan=False)
+    anchor = "const THREE = await import('three');"
+    if SCENE_HTML.count(anchor) != 1:
+        st.error("3D scene integration error: JavaScript data anchor is missing.")
+        return
+    scene_html = SCENE_HTML.replace(
+        anchor,
+        "const LIVE_ODOMETRY = " + payload + ";\n  " + anchor,
+        1,
+    )
+    html(scene_html, height=590, scrolling=False)
+
+
+@st.fragment(run_every="2s")
+def _render_live_scene_fragment():
+    """Poll both ROS odometry topics without blocking the rest of the app."""
+    snapshot = collect_live_odometry()
+    for vehicle in ("blue", "green"):
+        current = snapshot.get(vehicle, {"status": "UNAVAILABLE"})
+        session_key = f"robofix_last_{vehicle}_odometry"
+        if current.get("status") == "LIVE":
+            st.session_state[session_key] = current
+        else:
+            previous = st.session_state.get(session_key)
+            if previous:
+                stale = dict(previous)
+                stale["status"] = "STALE"
+                stale["error"] = current.get("error", "Latest sample unavailable.")
+                snapshot[vehicle] = stale
+            else:
+                snapshot[vehicle] = current
+    # ROBOFIX_TRAJECTORY_V3: retain measured local odometry positions for the 3D path.
+    snapshot["trajectories"] = {}
+    for vehicle in ("blue", "green"):
+        state = snapshot.get(vehicle, {})
+        history_key = f"robofix_{vehicle}_trajectory_v3"
+        history = list(st.session_state.get(history_key, []))
+        if state.get("status") == "LIVE":
+            x_value = state.get("position_x_m")
+            y_value = state.get("position_y_m")
+            if isinstance(x_value, (int, float)) and isinstance(y_value, (int, float)):
+                point = [float(x_value), float(y_value)]
+                if not history or (abs(point[0] - history[-1][0]) + abs(point[1] - history[-1][1])) >= 0.002:
+                    history.append(point)
+                history = history[-240:]
+                st.session_state[history_key] = history
+        snapshot["trajectories"][vehicle] = history
+
+    _render_scene_snapshot(snapshot)
+
+
+def render_robofix_scene():
+    st.markdown(DASHBOARD_CSS, unsafe_allow_html=True)
+    _render_live_scene_fragment()

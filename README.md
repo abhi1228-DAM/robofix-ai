@@ -8,7 +8,7 @@ Built by **Abhilash B** for **Homingo Hack Days 2026**.
 ![ROS 2](https://img.shields.io/badge/ROS%202-Humble-22314E)
 ![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B)
 ![Ollama](https://img.shields.io/badge/AI-Local%20Ollama-444444)
-![Testing](https://img.shields.io/badge/Automated%20Tests-26%20Passed-success)
+![Testing](https://img.shields.io/badge/Automated%20Tests-56%20Passed-success)
 
 
 ## Overview
@@ -24,7 +24,7 @@ It collects information from a running ROS 2 environment, evaluates configured n
 
 A locally running Ollama model provides natural-language explanations of diagnostic observations and ROS 2 log messages.
 
-**RoboFix AI is designed to assist diagnosis, not autonomously repair or control a robot.**
+**RoboFix AI is designed to assist diagnosis, not autonomously repair robots or control physical hardware. A separately approved, bounded waypoint demonstration is limited to the named local Gazebo simulation.**
 
 ## Problem Statement
 
@@ -36,7 +36,7 @@ Robotics developers often need to inspect multiple sources of information when i
 - Warning and error messages in ROS 2 logs.
 - Configuration and communication issues.
 
-RoboFix AI brings these diagnostic workflows together in a single dashboard and uses local AI to make the observations easier to understand.
+RoboFix AI brings these diagnostic workflows together in a single dashboard and uses local AI to make the observations easier to understand. The project also includes an odometry-driven 3D digital twin with one visible mobile robot, an evidence-based case workbench, and an operator-approved, bounded waypoint demonstration for the local Gazebo simulation.
 
 
 
@@ -129,9 +129,32 @@ Includes preliminary validation of supported ROS 2 diagnostic command forms.
 
 The command validator is not a complete ROS command parser or a security boundary. Generated suggestions must be reviewed before use.
 
-### 8. Downloadable Reports
+### 8. Single-Robot 3D Digital Twin
 
-Supports downloading diagnostic and AI analysis reports in Markdown format.
+Renders one detailed mobile robot in a Three.js industrial-style scene. Its displayed position and heading are updated from measured ROS 2 odometry; the trajectory is built from collected position samples.
+
+- One robot model is rendered in the 3D scene.
+- Position, heading and motion state are driven by odometry rather than a scripted movement animation.
+- A stale or unavailable sample is labelled instead of being presented as live motion.
+- The scene's LiDAR sweep and background particles are decorative; they are not live sensor visualizations.
+
+### 9. Evidence-Based Case Workbench
+
+Classifies common robotics symptoms and gathers relevant odometry, ROS 2 resource and telemetry evidence. Local Ollama explains the collected evidence while separating observations from possible causes. It does not treat an AI explanation as proof of a root cause.
+
+### 10. Operator-Approved Gazebo Waypoint Demonstration
+
+For the configured local simulation only, the workbench includes a fixed, short waypoint demonstration with preflight checks, odometry feedback, bounded speed and distance, a watchdog and a final stop/arrival verification attempt. The operator must explicitly confirm the simulation before starting it.
+
+This is a clear-lane waypoint controller, not SLAM, Nav2, obstacle avoidance, autonomous warehouse navigation or physical-robot control. The virtual loading/delivery language in the UI does not represent real cargo handling.
+
+### 11. Incident Evidence and Human Review
+
+The Incident Center combines collected diagnostic and telemetry evidence, local AI interpretation, a human approval record and a verification workflow. The approval record is session-scoped; it is not a digital signature or proof that an external repair was performed.
+
+### 12. Downloadable Reports
+
+Supports downloadable diagnostic, AI analysis and mission evidence reports.
 
 ---
 
@@ -151,20 +174,32 @@ flowchart TD
     G --> J
     J --> K[AI Diagnostic Explanation]
     K --> G
-    G --> L[Markdown Reports]
+    G --> M[Evidence-Based Case Workbench]
+    M --> N[Human Approval and Verification]
+    B --> O[Live Odometry]
+    O --> P[Single-Robot 3D Digital Twin]
+    G --> Q[Operator-Approved Simulation Waypoint]
+    Q --> B
+    G --> L[Diagnostic and Mission Reports]
 ```
 
 ### Software Components
 
 | Component | Responsibility |
 |---|---|
-| `app.py` | Streamlit dashboard and Ollama integration |
+| `app.py` | Streamlit dashboard, workflows and Ollama integration |
+| `case_workflow.py` | Case classification and vehicle-state explanation |
+| `industrial_mission.py` | Industrial simulation mission execution |
+| `mission_runtime.py` | Background mission execution and status tracking |
+| `live_odometry.py` | Live ROS 2 odometry collection |
+| `robofix_3d_scene.py` | 3D scene visualization |
+| `robofix_mission_node.py` | Fixed ROS 2 waypoint controller executed inside the simulation container |
 | `live_diagnostics.py` | Docker-based ROS 2 resource collection |
 | `fault_detector.py` | Expected-resource comparison |
 | `telemetry_monitor.py` | ROS 2 frequency collection and RTF-based assessment |
 | `telemetry_diagnosis.py` | Deterministic diagnosis and percentage calculations |
 | `command_validator.py` | Preliminary diagnostic command validation |
-| `tests/` | Automated unit tests |
+| `tests/` | Automated tests for workflows, missions, odometry and telemetry |
 
 ## Technology Stack
 
@@ -177,7 +212,7 @@ flowchart TD
 | Container environment | Docker |
 | Local AI inference | Ollama |
 | AI model | Qwen 2.5 3B |
-| Automated testing | Python unittest |
+| Automated testing | pytest |
 | Report format | Markdown |
 
 ## Demonstration Results
@@ -211,17 +246,16 @@ Valid Gazebo RTF samples: **78**
 
 The automated test suite reported:
 
-**26 tests passed, 0 failed.**
+**56 tests passed, 0 failed.**
 
 The tests cover:
 
-- ROS 2 command validation.
-- Missing and available resource detection.
-- Telemetry frequency classification.
-- Gazebo real-time-factor processing.
-- Telemetry output parsing.
-- Deterministic LOW, HIGH, NORMAL and INCONCLUSIVE diagnosis.
-- Frequency percentage calculations.
+- ROS 2 command validation and configured-resource checks.
+- Telemetry frequency classification and Gazebo real-time-factor processing.
+- Telemetry output parsing and deterministic LOW, HIGH, NORMAL and INCONCLUSIVE diagnosis.
+- Odometry parsing, quaternion-to-yaw conversion and motion-state classification.
+- Case classification, waypoint geometry, mission limits and background mission state.
+- The single-robot 3D scene structure.
 
 The tests validate selected software functions. They do not establish complete system reliability or physical robot health.
 
@@ -295,7 +329,7 @@ Open:
 Run the complete test suite:
 
 ```bash
-PYTHONPATH=. .venv/bin/python -m unittest discover -s tests -v
+PYTHONPATH=. .venv/bin/python -m pytest -q
 ```
 
 Validate Python syntax:
@@ -307,7 +341,13 @@ Validate Python syntax:
   fault_detector.py \
   command_validator.py \
   telemetry_monitor.py \
-  telemetry_diagnosis.py
+  telemetry_diagnosis.py \
+  case_workflow.py \
+  industrial_mission.py \
+  live_odometry.py \
+  mission_runtime.py \
+  robofix_3d_scene.py \
+  robofix_mission_node.py
 ```
 
 Validate Git patches:
@@ -345,14 +385,11 @@ Potential future improvements include:
 
 ## Project Demonstration
 
-**Demo video:** [Watch RoboFix AI on LinkedIn](https://lnkd.in/p/djr2E7E6)
+**Demo video:** Add the final published demonstration link here after recording and review.
 
-**Screenshots:**  
-`docs/images/`
-<img width="1164" height="870" alt="Screenshot 2026-12-01 at 10 14 23 am" src="https://github.com/user-attachments/assets/09e3bd2e-7f8f-4cb8-be73-5f5b28ca2e9b" />
-<img width="1161" height="862" alt="Screenshot 2026-12-01 at 10 14 09 am" src="https://github.com/user-attachments/assets/962bf4f4-4b1a-449a-b1c7-3f4ca80fbd81" />
-<img width="1167" height="868" alt="Screenshot 2026-12-01 at 10 13 55 am" src="https://github.com/user-attachments/assets/d977127f-4482-4378-b80c-e77fef9bc431" />
-<img width="1166" height="776" alt="Screenshot 2026-12-01 at 10 12 39 am" src="https://github.com/user-attachments/assets/029dca98-eebd-46c7-b393-cc4bcb7bb3dd" />
+**Demo plan:** See [`docs/HOMINGO_DEMO_SCRIPT.md`](docs/HOMINGO_DEMO_SCRIPT.md) for a short, evidence-led recording sequence.
+
+**Screenshots:** The repository currently contains earlier dashboard screenshots in `docs/images/`. Refresh them after recording the final build so the public images match the submitted version.
 
 ## Author
 
