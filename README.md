@@ -8,7 +8,7 @@ Built by **Abhilash B** for **Homingo Hack Days 2026**.
 ![ROS 2](https://img.shields.io/badge/ROS%202-Humble-22314E)
 ![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B)
 ![Ollama](https://img.shields.io/badge/AI-Local%20Ollama-444444)
-![Testing](https://img.shields.io/badge/Automated%20Tests-55%20Passed-success)
+![Testing](https://img.shields.io/badge/Automated%20Tests-62%20Passed-success)
 
 
 ## Overview
@@ -241,6 +241,23 @@ The following are observations from one successful live demonstration. They are 
 | ROS 2 services | 6 |
 | Configured resource faults | 0 |
 
+### Live AutoFleet-Edge integration smoke test (2026-12-03)
+
+The integrated single-blue-robot simulation was checked using the AutoFleet controller and the RoboFix read-only research bridge.
+
+| Measurement | Observed value |
+|---|---:|
+| AutoFleet outcome | `ARRIVED` |
+| Target error from odometry | 0.0975 m (within 0.10 m tolerance) |
+| Run duration | 8.9064 s |
+| Estimated path length | 0.9043 m |
+| Odometry samples | 73 |
+| RoboFix imported runs | 1 |
+| Rejected CSV rows | 0 |
+| Post-run velocity | 0 m/s linear; 0 rad/s angular |
+
+The run was performed in simulation only. It is a single smoke test, not a repeatability or baseline comparison. The measured position is odometry-derived, not independent ground truth.
+
 ### Historical two-vehicle telemetry example
 
 The following values are retained as a historical benchmark from an earlier two-vehicle simulation configuration. The current live RoboFix simulation workflow is configured for one blue robot with a 20 Hz odometry plugin baseline.
@@ -261,7 +278,7 @@ Valid Gazebo RTF samples: **78**
 
 The automated test suite reported:
 
-**55 tests passed, 0 failed** in the current single-robot configuration.
+**62 tests passed, 0 failed** in the current single-robot configuration.
 
 The tests cover:
 
@@ -327,7 +344,23 @@ The container must be running and accessible through Docker.
 
 The configured container and ROS environment must match your installation.
 
-### 6. Run RoboFix AI
+### 6. Start the single-robot Gazebo environment
+
+From the repository root, run:
+
+```bash
+./simulation/start_single_robot.sh
+```
+
+This starts the checked-in `simulation/robofix_single_robot.sdf` world with exactly one blue differential-drive robot, then bridges its odometry and velocity topics into ROS 2. The configured odometry baseline is 20 Hz. Starting the environment does not send a movement command. The mission controller remains behind the operator-confirmation checkbox in the app.
+
+To stop the simulation container when finished:
+
+```bash
+docker stop autofleet-desktop
+```
+
+### 7. Run RoboFix AI
 
 ```bash
 .venv/bin/python -m streamlit run app.py \
@@ -344,7 +377,7 @@ Open:
 Run the complete test suite:
 
 ```bash
-PYTHONPATH=. .venv/bin/python -m pytest -q
+PYTHONPATH=. .venv/bin/python -m pytest -q tests --import-mode=importlib
 ```
 
 Validate Python syntax:
