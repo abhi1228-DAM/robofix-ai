@@ -8,7 +8,7 @@ Built by **Abhilash B** for **Homingo Hack Days 2026**.
 ![ROS 2](https://img.shields.io/badge/ROS%202-Humble-22314E)
 ![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B)
 ![Ollama](https://img.shields.io/badge/AI-Local%20Ollama-444444)
-![Testing](https://img.shields.io/badge/Automated%20Tests-70%20Passed-success)
+![Testing](https://img.shields.io/badge/Automated%20Tests-79%20Passed-success)
 
 
 ## Overview
@@ -150,7 +150,32 @@ The single-robot Gazebo world includes a 360-sample GPU LiDAR configured at 10 H
 
 Raw range returns are not object detections. No object classifier or SLAM map is claimed by this feature.
 
-### 10. SLAM Toolbox and Nav2 Integration Scaffold
+### 10. Live SLAM Toolbox + Nav2 Simulation Deployment
+
+RoboFix now has a runnable ROS 2 Humble SLAM Toolbox + Nav2 deployment alongside the existing single-blue-robot Gazebo simulation. The autonomy runtime uses ARM64-compatible sidecar containers, so it runs on the current Apple-Silicon Docker setup without replacing the simulator or adding another robot.
+
+- A geometry-based LiDAR self-filter removes scan endpoints inside the measured chassis-and-wheel footprint and publishes `/model/vehicle_blue/scan_filtered`.
+- SLAM Toolbox consumes the filtered scan, publishes an occupancy grid on `/map`, and maintains the `map -> vehicle_blue/odom` transform.
+- Nav2's controller, planner, smoother, behavior server, BT navigator, waypoint follower and velocity smoother all reach the `active` lifecycle state.
+- Global and local costmaps consume filtered LiDAR obstacle observations. Nav2 exposes `/navigate_to_pose` and `/navigate_through_poses`.
+- A guarded relay carries Nav2's smoothed output to `/model/vehicle_blue/cmd_vel`, with conservative speed caps, reverse blocked and a command watchdog.
+- The Docker healthcheck verifies Nav2 lifecycle readiness and the filtered LiDAR publisher.
+
+**Measured short-goal trials (Gazebo, 3 December 2026):**
+
+| Requested distance | Nav2 result | Final position error | Final yaw error | Elapsed |
+|---:|---|---:|---:|---:|
+| 0.30 m | SUCCEEDED | 0.1432 m | 0.0123 rad | 4.868 s |
+| 0.20 m | SUCCEEDED | 0.1402 m | 0.0000 rad | 2.273 s |
+| 0.20 m | SUCCEEDED | 0.1419 m | 0.0000 rad | 2.271 s |
+
+All three short forward goals finished within the configured 0.15 m position tolerance. The reproducible test script appends map-frame results to `data/maps/nav2_goal_trials.csv`.
+
+**Limitations:** the saved occupancy grids are partial local maps, not a completed map of the full arena. Only short forward goals have been benchmarked; longer multi-obstacle navigation, full-arena exploration, loop-closure performance and recovery behaviour still need systematic testing. Collision checking remains enabled. No physical robot has been tested or authorized by this integration.
+
+Deployment, verification and map/benchmark instructions: [`deployment/physical_ai/README.md`](deployment/physical_ai/README.md). Integration details and measured limitations: [`docs/PHYSICAL_AI_INTEGRATION.md`](docs/PHYSICAL_AI_INTEGRATION.md).
+
+### 11. Evidence-Based Case Workbench
 
 The companion AutoFleet-Edge repository contains a ROS 2 `autofleet_navigation` package with an odometry TF broadcaster, a static LiDAR transform, a SLAM Toolbox mapping configuration and a Nav2 configuration with LiDAR obstacle layers, a rectangular robot footprint and conservative Regulated Pure Pursuit settings.
 
