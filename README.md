@@ -254,7 +254,8 @@ source .venv/bin/activate
 ### 3. Install dependencies
 
 ```bash
-python3 -m pip install -r requirements.txt
+ python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8765
+2026-12-03 13:25:27.441 Uvicorn server started on 127.0.0.1:8765
 ```
 
 ### 4. Download the local AI model
@@ -266,6 +267,7 @@ ollama pull qwen2.5:3b
 Ensure the Ollama service is available at:
 
 http://127.0.0.1:8765
+
 
 ### 5. Configure the ROS 2 environment
 
