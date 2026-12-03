@@ -1,5 +1,6 @@
 import json
 from live_odometry import collect_live_odometry
+from live_lidar import collect_live_lidar
 from streamlit.components.v1 import html
 import streamlit as st
 
@@ -93,7 +94,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050d19;col
   <div id="modules">
     <div class="module"><b><i class="lamp" id="blue-lamp"></i>BLUE VEHICLE</b><span id="blue-state">Waiting for ROS 2 odometry</span><span id="blue-data">No sample received yet</span></div>
     <div class="module"><b>ROS 2 / ODOMETRY</b><span id="connection-detail">Sampling position, quaternion and twist</span></div>
-    <div class="module"><b>PERCEPTION INPUTS</b><span id="perception-state">Camera / LiDAR topics not present in inspected topic list</span></div>
+    <div class="module"><b>LIVE LiDAR / 2D SCAN</b><span id="perception-state">Waiting for the current 360-ray LaserScan</span></div>
   </div>
     <div id="fallback">The 3D scene couldn't load. Check that this browser can reach the Three.js CDN, then refresh RoboFix AI.</div>
   <div id="bottom">
@@ -270,9 +271,30 @@ try {
   particleGeometry.setAttribute('position',new THREE.Float32BufferAttribute(particlePositions,3));
   const particles=new THREE.Points(particleGeometry,new THREE.PointsMaterial({color:0x5abfff,size:.025,transparent:true,opacity:.52}));scene.add(particles);
 
-  // A restrained moving scan arc around the LiDAR: decorative, not sensor data.
-  const sweep = new THREE.Mesh(new THREE.TorusGeometry(1.05,.012,5,100,Math.PI*.82),new THREE.MeshBasicMaterial({color:0x32bfff,transparent:true,opacity:.48}));
-  sweep.rotation.x=Math.PI/2; sweep.position.set(-.83,1.48,-.08); rover.add(sweep);
+  // Live scan returns are rendered from sensor_msgs/LaserScan, never a scripted sweep.
+  const scanGroup = new THREE.Group();
+  scanGroup.position.set(.80, 1.18, 0.0);
+  rover.add(scanGroup);
+  const scanGeometry = new THREE.BufferGeometry();
+  const scanMaterial = new THREE.PointsMaterial({color:0x43ddff,size:.045,transparent:true,opacity:.92,depthWrite:false});
+  const scanCloud = new THREE.Points(scanGeometry, scanMaterial);
+  scanGroup.add(scanCloud);
+  function updateLiveLidar(scan){
+    if (!scan || scan.status !== 'LIVE' || !Array.isArray(scan.points)) {
+      scanCloud.visible = false;
+      return;
+    }
+    const coordinates = [];
+    const scale = LIVE_ODOMETRY.display_scale || .45;
+    for (const point of scan.points) {
+      if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite)) continue;
+      coordinates.push(point[0] * scale, .015, point[1] * scale);
+    }
+    scanGeometry.setAttribute('position', new THREE.Float32BufferAttribute(coordinates, 3));
+    scanGeometry.computeBoundingSphere();
+    scanCloud.visible = coordinates.length >= 6;
+  }
+  updateLiveLidar(LIVE_ODOMETRY.lidar || {});
 
   const clock = new THREE.Clock();
   function resize(){
@@ -318,10 +340,18 @@ try {
     const pill = document.getElementById('connection-pill');
     const summary = document.getElementById('connection-detail');
     const perception = document.getElementById('perception-state');
+    const lidar = LIVE_ODOMETRY.lidar || {};
     const note = document.querySelector('#bottom .note');
     if (pill) pill.textContent = blueLive ? 'BLUE ROBOT ODOMETRY LIVE' : 'NO FRESH BLUE ROBOT ODOMETRY';
     if (summary) summary.textContent = 'Blue robot: ' + (b.status || 'UNAVAILABLE');
-    if (perception) perception.textContent = (LIVE_ODOMETRY.perception && LIVE_ODOMETRY.perception.explanation) || 'Camera / LiDAR status unavailable';
+    if (perception) {
+      if (lidar.status === 'LIVE') {
+        const nearest = lidar.min_range_m == null ? 'no finite returns' : 'nearest ' + lidar.min_range_m.toFixed(2) + ' m';
+        perception.textContent = 'LIVE · ' + lidar.valid_points + '/' + lidar.sample_count + ' returns · ' + nearest;
+      } else {
+        perception.textContent = 'LiDAR ' + (lidar.status || 'UNAVAILABLE') + ' · ' + (lidar.error || 'No current scan received');
+      }
+    }
     if (note){
       if (b.status === 'LIVE') {
         note.textContent = 'BLUE ROBOT: ' + b.motion_state + ' — ' + b.motion_explanation + ' Pose and velocity are from the latest nav_msgs/Odometry sample.';
@@ -361,8 +391,7 @@ try {
     updateVehiclePose(rover, blueState, -1.0);
     setVehicleReadout('blue', blueState);
     updateExplanation();
-    // Only the background particles move decoratively. Robot pose is data-driven;
-    // arm joints and LiDAR hardware are not animated because no joint-state or scan topic is available.
+    // Robot pose and LiDAR returns are sensor-driven; only ambient particles are decorative.
     particles.rotation.y=t*.008;
     controls.update();renderer.render(scene,camera);
   }
@@ -426,6 +455,23 @@ def _render_live_scene_fragment():
                 history = history[-240:]
                 st.session_state[history_key] = history
         snapshot["trajectories"][vehicle] = history
+
+    lidar = collect_live_lidar()
+    lidar_key = "robofix_last_lidar"
+    if lidar.get("status") == "LIVE":
+        st.session_state[lidar_key] = lidar
+    else:
+        previous_lidar = st.session_state.get(lidar_key)
+        if previous_lidar:
+            stale_lidar = dict(previous_lidar)
+            stale_lidar["status"] = "STALE"
+            stale_lidar["error"] = lidar.get("error", "Latest LiDAR sample unavailable.")
+            lidar = stale_lidar
+    snapshot["lidar"] = lidar
+    snapshot["perception"] = {
+        "available": lidar.get("status") == "LIVE",
+        "explanation": lidar.get("explanation", lidar.get("error", "No current LiDAR scan.")),
+    }
 
     _render_scene_snapshot(snapshot)
 

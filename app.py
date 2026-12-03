@@ -8,6 +8,7 @@ from mission_runtime import (
     get_industrial_mission_snapshot,
 )
 from live_odometry import collect_live_odometry
+from live_lidar import collect_live_lidar
 from autofleet_experiment_bridge import load_experiment_history
 from datetime import datetime
 
@@ -25,17 +26,23 @@ from telemetry_diagnosis import (
 OLLAMA_URL = "http://127.0.0.1:11434"
 MODEL = "qwen2.5:3b"
 
-EXPECTED_NODES = ["/ros_gz_bridge"]
+EXPECTED_NODES = [
+    "/ros_gz_bridge",
+    "/autofleet_odom_tf_broadcaster",
+    "/autofleet_lidar_static_tf",
+]
 
 EXPECTED_TOPICS = [
     "/model/vehicle_blue/cmd_vel",
     "/model/vehicle_blue/odometry",
+    "/model/vehicle_blue/scan",
+    "/clock",
 ]
 
-# Blue odometry baseline from the inspected single-robot Gazebo configuration.
-# Revisit this value if the active world configuration changes.
+# Explicit sensor rates from the checked-in single-robot Gazebo world.
 TELEMETRY_CONFIGURED_RATES = {
     "/model/vehicle_blue/odometry": 20.0,
+    "/model/vehicle_blue/scan": 10.0,
 }
 
 LIVE_DIAGNOSIS_PROMPT = """
@@ -78,8 +85,9 @@ STRICT RULES:
    assessments from the telemetry engine.
 3. Never invent sensor readings, frequencies or confirmed faults.
 4. Distinguish configured publication rates from observed rates.
-5. The blue robot baseline is explicitly configured at 20 Hz in the RoboFix single-robot SDF.
+5. The blue robot odometry baseline is explicitly configured at 20 Hz and the simulated LiDAR baseline at 10 Hz in the single-robot SDF.
 6. Expected frequency accounts for Gazebo real-time factor.
+7. A normal scan frequency does not prove valid obstacle detection, semantic recognition, SLAM or safe navigation.
 7. Do not claim telemetry proves physical robot health.
 8. Separate confirmed observations from possible causes.
 9. Treat supplied percentage fields as Python-calculated authoritative values. Copy them accurately; do not recalculate.
@@ -550,6 +558,27 @@ with live_tab:
         "from your Docker-based ROS 2 environment."
     )
 
+    st.divider()
+    st.subheader("Live LiDAR Perception")
+    lidar_snapshot = st.session_state.get("robofix_last_lidar", {})
+    if lidar_snapshot.get("status") == "LIVE":
+        lidar_columns = st.columns(4)
+        lidar_columns[0].metric("LaserScan samples", lidar_snapshot.get("sample_count", "Unavailable"))
+        lidar_columns[1].metric("Valid returns", lidar_snapshot.get("valid_points", "Unavailable"))
+        nearest = lidar_snapshot.get("min_range_m")
+        lidar_columns[2].metric("Nearest return", f"{nearest:.2f} m" if isinstance(nearest, (int, float)) else "Unavailable")
+        front = lidar_snapshot.get("front_min_range_m")
+        lidar_columns[3].metric("Front clearance", f"{front:.2f} m" if isinstance(front, (int, float)) else "Unavailable")
+        st.caption(
+            f"Live simulated sensor: {lidar_snapshot.get('topic')} · "
+            f"frame {lidar_snapshot.get('frame_id')} · "
+            "the 3D scene plots measured LaserScan returns, not a decorative sweep."
+        )
+    elif lidar_snapshot.get("status") == "STALE":
+        st.warning("The latest LiDAR sample is stale. The last scan is not shown as current data.")
+    else:
+        st.info("Waiting for a live LaserScan. Start the single-robot Gazebo environment and its ROS-Gazebo bridge.")
+
     if st.button(
         "🔄 Collect Live Diagnostics",
         type="primary",
@@ -675,8 +704,8 @@ with live_tab:
         "real-time factor."
     )
     st.caption(
-        "Configured baseline: blue robot odometry 20 Hz "
-        "(Fortress plugin default for the inspected simulation)."
+        "Configured baselines: blue robot odometry 20 Hz and simulated LiDAR 10 Hz "
+        "(explicit settings in the checked-in Gazebo world)."
     )
 
     if st.button(
@@ -952,8 +981,8 @@ with ai_tab:
 
                     baseline_source = (
                         "Explicit active SDF setting"
-                        if topic.endswith("vehicle_blue/odometry")
-                        else "Inferred DiffDrive plugin default"
+                        if topic.endswith("vehicle_blue/odometry") or topic.endswith("vehicle_blue/scan")
+                        else "Inferred plugin default"
                     )
 
                     local_assessment = assessments.get(topic, {})
@@ -1161,10 +1190,13 @@ with incident_tab:
             key="rf_case_investigate_v3",
         ):
             with st.status("RoboFix is investigating the case...", expanded=True) as case_progress:
-                case_progress.write("1/4 — Collecting fresh blue-robot odometry.")
+                case_progress.write("1/5 — Collecting fresh blue-robot odometry.")
                 odometry_snapshot = collect_live_odometry()
 
-                case_progress.write("2/4 — Inspecting ROS 2 nodes, topics and services.")
+                case_progress.write("2/5 — Collecting the latest raw 360-ray LiDAR scan.")
+                lidar_snapshot = collect_live_lidar()
+
+                case_progress.write("3/5 — Inspecting ROS 2 nodes, topics and services.")
                 diagnostic_results, diagnostic_report = collect_diagnostics()
                 diagnostic_usable = diagnostics_are_usable(diagnostic_results)
                 confirmed_faults = (
@@ -1190,8 +1222,9 @@ with incident_tab:
                         )
                     st.session_state["telemetry_data"] = fresh_telemetry
                     st.session_state["telemetry_assessments"] = fresh_assessments
-                case_progress.write("3/4 — Combining the case with measured evidence.")
+                case_progress.write("4/5 — Combining the case with measured evidence.")
                 vehicle_state = odometry_snapshot.get(selected_vehicle, {})
+                lidar_evidence = {key: value for key, value in lidar_snapshot.items() if key != "points"}
                 evidence = {
                     "case_description": case_text.strip(),
                     "case_category": case_kind,
@@ -1203,7 +1236,10 @@ with incident_tab:
                     "ros_diagnostic_observations": diagnostic_results,
                     "confirmed_configured_faults": confirmed_faults,
                     "existing_telemetry_assessments": st.session_state.get("telemetry_assessments", {}),
-                    "perception_available": odometry_snapshot.get("perception", {}).get("available", False),
+                    "perception_available": False,
+                    "lidar_scan_available": lidar_snapshot.get("status") == "LIVE",
+                    "lidar_scan": lidar_evidence,
+                    "object_detection_available": False,
                 }
                 st.session_state["rf_case_evidence_v3"] = evidence
                 st.session_state["rf_case_category_v3"] = case_kind
@@ -1211,7 +1247,7 @@ with incident_tab:
                 st.session_state.pop("rf_case_motion_result_v3", None)
                 st.session_state.pop("rf_industrial_mission_task_v2", None)
 
-                case_progress.write("4/4 — Asking local Ollama to explain only the supplied evidence.")
+                case_progress.write("5/5 — Asking local Ollama to explain only the supplied evidence.")
                 try:
                     case_analysis = analyze_with_ai(
                         json.dumps(evidence, indent=2, default=str),
@@ -1254,7 +1290,7 @@ with incident_tab:
                     "This first mission is a clear-lane simulation demonstration. "
                     "It moves the blue Gazebo robot 0.75 m forward from its current pose, "
                     "using odometry feedback. Loading and delivery points are virtual waypoints; "
-                    "no cargo handling, camera/LiDAR perception, or obstacle avoidance is modeled yet."
+                    "no cargo handling or obstacle avoidance is modeled. The live LiDAR scan is displayed separately but is not used by this waypoint controller."
                 )
                 st.write(
                     f"**Selected vehicle:** {saved_vehicle.title()}  \n"
@@ -1319,10 +1355,18 @@ with incident_tab:
                     st.info("The selected robot is not classified as stationary, so a movement test is not offered.")
 
             elif saved_kind.get("kind") == "PERCEPTION":
-                st.info(
-                    "The inspected topic list currently has no camera or LiDAR feed. "
-                    "Object recognition cannot be performed until those sensor streams and a perception node are installed."
-                )
+                lidar_data = saved_evidence.get("lidar_scan") or {}
+                if lidar_data.get("status") == "LIVE":
+                    lidar_cols = st.columns(3)
+                    lidar_cols[0].metric("LiDAR rays", lidar_data.get("sample_count", "Unavailable"))
+                    lidar_cols[1].metric("Valid range returns", lidar_data.get("valid_points", "Unavailable"))
+                    nearest = lidar_data.get("min_range_m")
+                    lidar_cols[2].metric("Nearest measured return", f"{nearest:.2f} m" if isinstance(nearest, (int, float)) else "Unavailable")
+                    st.success("A live Gazebo LaserScan was collected and validated.")
+                    st.info("This is raw range sensing, not object recognition. RoboFix does not yet classify objects or use LiDAR for autonomous obstacle avoidance.")
+                else:
+                    st.warning(f"Live LiDAR scan unavailable: {lidar_data.get('error', 'No current scan was received.')}")
+                    st.info("Object recognition requires a separate perception model and validated detections; it is not active in this build.")
             else:
                 st.caption("This case is read-only. RoboFix will not issue a movement command for this category.")
 

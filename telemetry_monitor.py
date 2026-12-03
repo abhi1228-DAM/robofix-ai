@@ -116,6 +116,7 @@ def analyze_topic_frequency(
 TELEMETRY_CONTAINER = "autofleet-desktop"
 
 BLUE_ODOMETRY = "/model/vehicle_blue/odometry"
+BLUE_LIDAR_SCAN = "/model/vehicle_blue/scan"
 GAZEBO_STATS_TOPIC = "/world/diff_drive/stats"
 
 
@@ -242,7 +243,7 @@ def _sample_gazebo_rtf(sample_seconds):
 
 def collect_live_telemetry(sample_seconds=8, rtf_seconds=8):
     """
-    Collect observed odometry frequencies and Gazebo RTF concurrently.
+    Collect observed odometry and LiDAR frequencies plus Gazebo RTF concurrently.
 
     All collection commands are read-only. No velocity commands are sent.
     """
@@ -257,10 +258,15 @@ def collect_live_telemetry(sample_seconds=8, rtf_seconds=8):
         ):
             raise ValueError(f"{name} must be an integer from 3 to 60.")
 
-    with ThreadPoolExecutor(max_workers=2) as executor:
+    with ThreadPoolExecutor(max_workers=3) as executor:
         blue_future = executor.submit(
             _sample_topic_frequency,
             BLUE_ODOMETRY,
+            sample_seconds,
+        )
+        lidar_future = executor.submit(
+            _sample_topic_frequency,
+            BLUE_LIDAR_SCAN,
             sample_seconds,
         )
         rtf_future = executor.submit(
@@ -269,6 +275,7 @@ def collect_live_telemetry(sample_seconds=8, rtf_seconds=8):
         )
 
         blue = blue_future.result()
+        lidar = lidar_future.result()
         rtf = rtf_future.result()
 
     rtf_samples = rtf["samples"]
@@ -276,6 +283,7 @@ def collect_live_telemetry(sample_seconds=8, rtf_seconds=8):
     return {
         "topics": {
             BLUE_ODOMETRY: blue,
+            BLUE_LIDAR_SCAN: lidar,
         },
         "rtf_samples": rtf_samples,
         "real_time_factor": median_real_time_factor(rtf_samples),

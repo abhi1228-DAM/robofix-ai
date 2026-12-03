@@ -5,7 +5,11 @@ from telemetry_monitor import (
     median_real_time_factor,
     parse_topic_hz_output,
     parse_real_time_factor_samples,
+    collect_live_telemetry,
+    BLUE_ODOMETRY,
+    BLUE_LIDAR_SCAN,
 )
+from unittest.mock import patch
 
 
 RTF_SAMPLES = [
@@ -121,6 +125,19 @@ class TelemetryOutputParserTests(unittest.TestCase):
             parse_real_time_factor_samples("No statistics"),
             [],
         )
+
+    def test_live_collection_includes_odometry_and_lidar_topics(self):
+        with patch("telemetry_monitor._sample_topic_frequency") as sample_topic, patch("telemetry_monitor._sample_gazebo_rtf") as sample_rtf:
+            sample_topic.side_effect = [
+                {"observed_rate_hz": 20.0, "error": None},
+                {"observed_rate_hz": 10.0, "error": None},
+            ]
+            sample_rtf.return_value = {"samples": [1.0, 0.99, 1.01], "error": None}
+            result = collect_live_telemetry(sample_seconds=3, rtf_seconds=3)
+        self.assertEqual(set(result["topics"]), {BLUE_ODOMETRY, BLUE_LIDAR_SCAN})
+        self.assertEqual(result["topics"][BLUE_LIDAR_SCAN]["observed_rate_hz"], 10.0)
+        self.assertEqual(sample_topic.call_count, 2)
+
 
 
 if __name__ == "__main__":

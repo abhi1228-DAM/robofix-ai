@@ -44,6 +44,11 @@ def collect_diagnostics():
                     break
 
                 output = process.stdout.strip()
+                if title == "ROS 2 Nodes" and output:
+                    output = "\n".join(
+                        line for line in output.splitlines()
+                        if not line.strip().startswith("/_ros2cli")
+                    )
 
                 if output:
                     break

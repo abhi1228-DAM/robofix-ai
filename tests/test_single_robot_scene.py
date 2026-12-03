@@ -25,9 +25,17 @@ def test_simulation_world_contains_exactly_one_mobile_robot():
     world_path = Path(__file__).parents[1] / "simulation" / "robofix_single_robot.sdf"
     root = ET.parse(world_path).getroot()
     world = root.find("world")
-    models = [model.attrib.get("name") for model in world.findall("model")]
-    mobile_robots = [name for name in models if name != "ground_plane"]
-    assert mobile_robots == ["vehicle_blue"]
+    models = world.findall("model")
+    diff_drive_models = [
+        model.attrib.get("name")
+        for model in models
+        if model.find("plugin[@name='gz::sim::systems::DiffDrive']") is not None
+    ]
+    assert diff_drive_models == ["vehicle_blue"]
+    # Arena walls and obstacles are static fixtures, not additional robots.
+    for model in models:
+        if model.attrib.get("name") not in {"ground_plane", "vehicle_blue"}:
+            assert model.findtext("static") == "true"
 
 
 def test_single_robot_world_baseline_matches_telemetry_configuration():
@@ -39,3 +47,12 @@ def test_single_robot_world_baseline_matches_telemetry_configuration():
     plugin = root.find(".//plugin[@name='gz::sim::systems::DiffDrive']")
     assert plugin is not None
     assert plugin.findtext("odom_publish_frequency") == "20"
+
+
+def test_scene_uses_live_lidar_returns_not_a_decorative_sweep():
+    from pathlib import Path
+    source = Path(__file__).parents[1] / "robofix_3d_scene.py"
+    assert "collect_live_lidar()" in source.read_text(encoding="utf-8")
+    assert "updateLiveLidar(LIVE_ODOMETRY.lidar || {})" in SCENE_HTML
+    assert "new THREE.Points(scanGeometry, scanMaterial)" in SCENE_HTML
+    assert "decorative, not sensor data" not in SCENE_HTML

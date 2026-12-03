@@ -8,7 +8,7 @@ Built by **Abhilash B** for **Homingo Hack Days 2026**.
 ![ROS 2](https://img.shields.io/badge/ROS%202-Humble-22314E)
 ![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B)
 ![Ollama](https://img.shields.io/badge/AI-Local%20Ollama-444444)
-![Testing](https://img.shields.io/badge/Automated%20Tests-62%20Passed-success)
+![Testing](https://img.shields.io/badge/Automated%20Tests-70%20Passed-success)
 
 
 ## Overview
@@ -68,8 +68,9 @@ The current implementation monitors:
 | Robot | ROS 2 topic | Configured baseline |
 |---|---|---:|
 | Blue (single robot) | `/model/vehicle_blue/odometry` | 20 Hz |
+| Blue (single robot) | `/model/vehicle_blue/scan` | 10 Hz |
 
-The monitoring engine calculates the expected publication frequency using:
+The monitoring engine samples both odometry and LiDAR publication frequencies and calculates the expected publication frequency using:
 
 `Expected frequency = Configured frequency × Median Gazebo RTF`
 
@@ -135,23 +136,36 @@ Renders one detailed mobile robot in a Three.js industrial-style scene. Its disp
 - One robot model is rendered in the 3D scene.
 - Position, heading and motion state are driven by odometry rather than a scripted movement animation.
 - A stale or unavailable sample is labelled instead of being presented as live motion.
-- The scene's LiDAR sweep and background particles are decorative; they are not live sensor visualizations.
+- A real 360-sample Gazebo LaserScan is bridged into ROS 2 at a configured 10 Hz and rendered as range-return points around the robot.
+- Background particles are decorative. The LiDAR points are measured sensor returns, not object labels or a SLAM map.
 
-### 9. Evidence-Based Case Workbench
+### 9. Live LiDAR Sensor Integration
+
+The single-robot Gazebo world includes a 360-sample GPU LiDAR configured at 10 Hz, with a 0.15–10 m range. `ros_gz_bridge` exposes it as `/model/vehicle_blue/scan` (`sensor_msgs/msg/LaserScan`). RoboFix validates finite ranges, computes 2D scan points, reports nearest returns and renders the live scan in the 3D digital twin. The dashboard also samples scan frequency and compares it with the explicit 10 Hz setting adjusted by Gazebo RTF.
+
+Raw range returns are not object detections. No object classifier or SLAM map is claimed by this feature.
+
+### 10. SLAM Toolbox and Nav2 Integration Scaffold
+
+The companion AutoFleet-Edge repository contains a ROS 2 `autofleet_navigation` package with an odometry TF broadcaster, a static LiDAR transform, a SLAM Toolbox mapping configuration and a Nav2 configuration with LiDAR obstacle layers, a rectangular robot footprint and conservative Regulated Pure Pursuit settings.
+
+The live LiDAR and TF layers have been tested. SLAM Toolbox and Nav2 runtime packages could not be installed in the development container because the configured ROS package repositories returned HTTP 403. Therefore mapping, map saving, Nav2 goal execution, obstacle avoidance and autonomous recovery are not represented as completed features. See [`docs/PHYSICAL_AI_INTEGRATION.md`](docs/PHYSICAL_AI_INTEGRATION.md) and the companion [`AutoFleet navigation notes`](https://github.com/abhi1228-DAM/autofleet-edge/blob/feature/physical-ai-integration/docs/PHYSICAL_AI_NAVIGATION.md).
+
+### 11. Evidence-Based Case Workbench
 
 Classifies common robotics symptoms and gathers relevant odometry, ROS 2 resource and telemetry evidence. Local Ollama explains the collected evidence while separating observations from possible causes. It does not treat an AI explanation as proof of a root cause.
 
-### 10. Operator-Approved Gazebo Waypoint Demonstration
+### 12. Operator-Approved Gazebo Waypoint Demonstration
 
 For the configured local simulation only, the workbench includes a fixed, short waypoint demonstration with preflight checks, odometry feedback, bounded speed and distance, a watchdog and a final stop/arrival verification attempt. The operator must explicitly confirm the simulation before starting it.
 
 This is a clear-lane waypoint controller, not SLAM, Nav2, obstacle avoidance, autonomous warehouse navigation or physical-robot control. The virtual loading/delivery language in the UI does not represent real cargo handling.
 
-### 11. Incident Evidence and Human Review
+### 13. Incident Evidence and Human Review
 
 The Incident Center combines collected diagnostic and telemetry evidence, local AI interpretation, a human approval record and a verification workflow. The approval record is session-scoped; it is not a digital signature or proof that an external repair was performed.
 
-### 12. AutoFleet-Edge Research Bridge
+### 14. AutoFleet-Edge Research Bridge
 
 Imports the navigation experiment CSV recorded by AutoFleet-Edge from the shared `autofleet-desktop` ROS 2 container. The bridge validates the CSV schema and numeric fields, then reports run outcomes, odometry-based arrival rate, mean duration, mean path length and final target error.
 
@@ -161,7 +175,7 @@ Imports the navigation experiment CSV recorded by AutoFleet-Edge from the shared
 - Does not publish ROS messages, move the robot or modify AutoFleet records.
 - Reports descriptive statistics only; it does not claim learning or improvement without a controlled baseline comparison.
 
-### 13. Downloadable Reports
+### 15. Downloadable Reports
 
 Supports downloadable diagnostic, AI analysis, mission evidence and AutoFleet experiment summary reports.
 
@@ -205,14 +219,21 @@ flowchart TD
 | `mission_runtime.py` | Background mission execution and status tracking |
 | `autofleet_experiment_bridge.py` | Read-only import, schema validation and descriptive analysis of AutoFleet navigation run CSVs |
 | `live_odometry.py` | Live ROS 2 odometry collection |
+| `live_lidar.py` | LaserScan collection, validation and 2D point conversion |
+| `simulation/robofix_single_robot.sdf` | One-robot Gazebo world with real GPU LiDAR and static obstacle fixtures |
+| `simulation/start_single_robot.sh` | Builds the companion AutoFleet package, starts the single-robot simulation, bridges scan/clock and launches both TF publishers |
 | `robofix_3d_scene.py` | 3D scene visualization |
 | `robofix_mission_node.py` | Fixed ROS 2 waypoint controller executed inside the simulation container |
+| `simulation/robofix_single_robot.sdf` | Single blue differential-drive robot, LiDAR sensor, static arena walls and obstacles |
 | `live_diagnostics.py` | Docker-based ROS 2 resource collection |
 | `fault_detector.py` | Expected-resource comparison |
 | `telemetry_monitor.py` | ROS 2 frequency collection and RTF-based assessment |
 | `telemetry_diagnosis.py` | Deterministic diagnosis and percentage calculations |
 | `command_validator.py` | Preliminary diagnostic command validation |
 | `tests/` | Automated tests for workflows, missions, odometry and telemetry |
+| `simulation/robofix_single_robot.sdf` | Single-blue-robot Gazebo world with static arena fixtures |
+| `simulation/start_single_robot.sh` | Starts the named local Gazebo world and fixed ROS 2 bridge topics |
+| `scripts/benchmark_waypoint_mission.py` | Runs up to three sequential, verified simulation waypoint trials and saves CSV evidence |
 
 ## Technology Stack
 
@@ -236,9 +257,9 @@ The following are observations from one successful live demonstration. They are 
 
 | Measurement | Observed result |
 |---|---:|
-| ROS 2 nodes | 2 |
-| ROS 2 topics | 6 |
-| ROS 2 services | 6 |
+| Required application nodes | 3 |
+| ROS 2 topics | 8 |
+| ROS 2 services | 18 |
 | Configured resource faults | 0 |
 
 ### Live AutoFleet-Edge integration smoke test (2026-12-03)
@@ -255,8 +276,30 @@ The integrated single-blue-robot simulation was checked using the AutoFleet cont
 | RoboFix imported runs | 1 |
 | Rejected CSV rows | 0 |
 | Post-run velocity | 0 m/s linear; 0 rad/s angular |
+| LiDAR samples | 360 |
+| Finite LiDAR returns | 346 |
+| Nearest finite LiDAR return | 2.0501 m |
+| Observed odometry rate | 19.965 Hz |
+| Observed LiDAR rate | 9.972 Hz |
+| Median Gazebo RTF | 1.0 |
 
 The run was performed in simulation only. It is a single smoke test, not a repeatability or baseline comparison. The measured position is odometry-derived, not independent ground truth.
+
+### RoboFix waypoint repeatability test (2026-12-03)
+
+After the initial mission, the controller's arrival tolerance was tightened from 0.070 m to 0.030 m and its minimum approach speed was reduced. A three-trial sequential benchmark was then executed in the same local Gazebo world. Each trial passed the container, Gazebo, odometry-publisher, command-subscriber and stationary-state preflight checks. An independent zero-velocity command was accepted after each run, and fresh odometry classified the robot as stationary.
+
+| Metric | Trial 1 | Trial 2 | Trial 3 |
+|---|---:|---:|---:|
+| Result | MISSION_COMPLETE | MISSION_COMPLETE | MISSION_COMPLETE |
+| Measured displacement | 0.721 m | 0.721 m | 0.721 m |
+| Final waypoint error | 0.029 m | 0.029 m | 0.029 m |
+| Duration | 24.30 s | 24.33 s | 24.35 s |
+| Stop command accepted | Yes | Yes | Yes |
+
+**Observed in this three-run test:** 3/3 verified completions; mean duration 24.33 s; mean final waypoint error 0.029 m. This is a small, same-world repeatability check, not a statistically strong performance claim. All position measurements are simulator odometry, not independent ground truth. The controller follows a fixed forward waypoint and does not use the LiDAR for obstacle avoidance or SLAM.
+
+Raw measurements: [`data/waypoint_benchmark_20261203T175346Z.csv`](data/waypoint_benchmark_20261203T175346Z.csv). Reproduce with `PYTHONPATH=. .venv/bin/python scripts/benchmark_waypoint_mission.py` after starting the single-robot simulation.
 
 ### Historical two-vehicle telemetry example
 
@@ -278,7 +321,7 @@ Valid Gazebo RTF samples: **78**
 
 The automated test suite reported:
 
-**62 tests passed, 0 failed** in the current single-robot configuration.
+**70 tests passed, 0 failed** in the current single-robot configuration.
 
 The tests cover:
 
@@ -287,7 +330,8 @@ The tests cover:
 - Telemetry output parsing and deterministic LOW, HIGH, NORMAL and INCONCLUSIVE diagnosis.
 - Odometry parsing, quaternion-to-yaw conversion and motion-state classification.
 - Case classification, waypoint geometry, mission limits and background mission state.
-- The single-robot 3D scene structure.
+- The single-robot 3D scene structure and live LiDAR point conversion.
+- LiDAR YAML parsing, invalid-range rejection and telemetry sampling for both odometry and scan topics.
 
 The tests validate selected software functions, including six read-only AutoFleet CSV bridge checks. `pytest.ini` limits collection to this repository’s `tests/` directory so an older nested checkout is not collected accidentally. They do not establish complete system reliability, live cross-process integration or physical robot health.
 
@@ -340,7 +384,7 @@ The current implementation uses:
 - ROS installation: `/opt/ros/humble`
 - Container user: `ubuntu`
 
-The container must be running and accessible through Docker.
+The container must be running and accessible through Docker. The companion `autofleet-edge` repository must also be cloned at `~/autofleet-edge`; the start script builds its shared ROS 2 navigation/TF package.
 
 The configured container and ROS environment must match your installation.
 
@@ -352,7 +396,7 @@ From the repository root, run:
 ./simulation/start_single_robot.sh
 ```
 
-This starts the checked-in `simulation/robofix_single_robot.sdf` world with exactly one blue differential-drive robot, then bridges its odometry and velocity topics into ROS 2. The configured odometry baseline is 20 Hz. Starting the environment does not send a movement command. The mission controller remains behind the operator-confirmation checkbox in the app.
+This builds the companion AutoFleet navigation package, starts the checked-in `simulation/robofix_single_robot.sdf` world with exactly one blue differential-drive robot, bridges odometry, velocity, LiDAR and `/clock`, and launches the odometry and LiDAR TF publishers. The configured baselines are 20 Hz odometry and 10 Hz LiDAR. Starting the environment does not send a movement command. The mission controller remains behind the operator-confirmation checkbox in the app.
 
 To stop the simulation container when finished:
 
@@ -427,6 +471,7 @@ Potential future improvements include:
 - Better source-side versus receiving-side message comparison.
 - Improved diagnostic confidence and evidence tracking.
 - Expanded automated integration tests.
+- Live SLAM Toolbox mapping and Nav2 obstacle-aware navigation after the runtime packages are installed and verified.
 - Additional sensor and controller diagnostics.
 - More detailed diagnostic history and report export.
 - Controlled baseline-versus-upgrade navigation experiments with independent ground truth.
@@ -435,14 +480,13 @@ Potential future improvements include:
 
 ## Project Demonstration
 
-**Demo video:** 
+**Latest uploaded dashboard walkthrough (about 20 seconds; recorded before the live LiDAR integration):** [Watch the MOV on GitHub](https://github.com/user-attachments/assets/f8f1e5f8-0875-48b2-aeec-99577669c3ba).
 
+**Published post:** [LinkedIn demonstration post](https://lnkd.in/p/djr2E7E6).
 
-https://github.com/user-attachments/assets/f8f1e5f8-0875-48b2-aeec-99577669c3ba
+**Latest integrated code:** [RoboFix AI physical-AI integration branch](https://github.com/abhi1228-DAM/robofix-ai/tree/feature/physical-ai-integration). Companion [AutoFleet-Edge integration branch](https://github.com/abhi1228-DAM/autofleet-edge/tree/feature/physical-ai-integration).
 
-
-
-**Demo plan:** See [`docs/HOMINGO_DEMO_SCRIPT.md`](docs/HOMINGO_DEMO_SCRIPT.md) for a short, evidence-led recording sequence.
+**Demo plan:** See [`docs/HOMINGO_DEMO_SCRIPT.md`](docs/HOMINGO_DEMO_SCRIPT.md) and [`docs/PHYSICAL_AI_INTEGRATION.md`](docs/PHYSICAL_AI_INTEGRATION.md) for the updated, evidence-led walkthrough and integration status.
 
 **Screenshots:** The repository currently contains earlier dashboard screenshots in `docs/images/`. Refresh them after recording the final build so the public images match the submitted version.
 
@@ -458,7 +502,11 @@ Dayananda Sagar University, Bengaluru
 
 **Project:** RoboFix AI  
 **Event:** Homingo Hack Days 2026
-**And I'm still working on this project with combining with (autofleet edge) one of my project with robofix combine it will give the best output I think so... coming to that building robotix with advanced features and naming it as robofix 2.0 with autofleet edge.
+
+## RoboFix 2.0 direction
+
+RoboFix 2.0 is the planned next stage: combine RoboFix AI's evidence-based diagnostics with AutoFleet-Edge's ROS 2 navigation and experiment framework in one robotics development platform. The goal is to add validated mapping, perception and adaptive navigation, then measure improvements through repeatable simulation benchmarks. SLAM and Nav2 runtime validation is still pending; those capabilities are not presented as completed today.
+
 ---
 
 *Built to make robotics diagnostics more understandable through evidence-based monitoring, local AI and reproducible software tests.*
