@@ -347,7 +347,8 @@ Potential future improvements include:
 
 ## Project Demonstration
 
-**Demo video:** [Watch RoboFix AI on LinkedIn](https://lnkd.in/p/djr2E7E6)
+**Demo video:**  1.0 first one....
+[Watch RoboFix AI on LinkedIn](https://lnkd.in/p/djr2E7E6)
 
 **Screenshots:**  
 `docs/images/`
