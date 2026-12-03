@@ -1,3 +1,5 @@
+
+https://github.com/user-attachments/assets/ac16f233-c605-4a58-99a3-99fb80c8305e
 # 🤖 RoboFix AI
 
 **Local AI-Powered Robotics Diagnostics Assistant**
@@ -352,12 +354,24 @@ Potential future improvements include:
 <img width="1164" height="870" alt="Screenshot 2026-12-01 at 10 14 23 am" src="https://github.com/user-attachments/assets/09e3bd2e-7f8f-4cb8-be73-5f5b28ca2e9b" />
 <img width="1161" height="862" alt="Screenshot 2026-12-01 at 10 14 09 am" src="https://github.com/user-attachments/assets/962bf4f4-4b1a-449a-b1c7-3f4ca80fbd81" />
 <img width="1167" height="868" alt="Screenshot 2026-12-01 at 10 13 55 am" src="https://github.com/user-attachments/assets/d977127f-4482-4378-b80c-e77fef9bc431" />
-**Demo**
 <img width="1166" height="776" alt="Screenshot 2026-12-01 at 10 12 39 am" src="https://github.com/user-attachments/assets/029dca98-eebd-46c7-b393-cc4bcb7bb3dd" />
+
+**Demo video**
+https://github.com/user-attachments/assets/88c837b7-bad4-449f-88b9-b15206ddc7f8
+
+
+
+
+
+
+
+
 
 
 
 ## Author
+
+
 
 **Abhilash B**
 
