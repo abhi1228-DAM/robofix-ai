@@ -1,33 +1,39 @@
-# RoboFix AI — Updated Physical AI Integration Demo Plan
+# RoboFix AI — current Homingo demo recording plan
 
-**Target length:** 90–110 seconds
-**Recording rule:** Show only features that are working in the recording session. Do not edit out warnings or present old measurements as live results.
-
-## Shot sequence
-
-| Time | Screen / action | Narration focus |
-|---|---|---|
-| 0–8 s | Show the RoboFix AI dashboard title and the single-robot 3D scene. | RoboFix is a local ROS 2 diagnostics assistant connected to AutoFleet-Edge. |
-| 8–20 s | Open Live Monitoring and collect a fresh ROS 2 resource snapshot. | It verifies the configured bridge, odometry, LiDAR, clock and TF resources. This is software/simulation evidence, not a physical-health claim. |
-| 20–35 s | Show the live LiDAR point cloud and current scan metrics. | The points come from actual Gazebo `LaserScan` range returns, not a scripted sweep. Raw returns are not semantic object labels. |
-| 35–48 s | Collect telemetry and show odometry and LiDAR rates with Gazebo RTF. | It compares the measured 20 Hz odometry and 10 Hz LiDAR settings against the current RTF-adjusted expectation. Read the fresh values from the recording session. |
-| 48–62 s | Show the 3D scene following current odometry and scan updates. | Robot pose comes from odometry; the displayed scan comes from the sensor topic. A stale scan is labelled rather than shown as live. |
-| 62–76 s | Open the Research Bridge and import AutoFleet experiment history. | RoboFix validates existing CSV records and summarizes outcomes. It does not send commands or invent missing trials. |
-| 76–90 s | Enter a short diagnostic case and show the Incident Center's evidence and human-review workflow. | Local AI explains supplied evidence; the operator remains responsible for decisions. |
-| 90–110 s | If the named local Gazebo simulation is verified, show the bounded waypoint demo and final stop verification. Otherwise show the documented limitations. | The waypoint controller is a clear-lane odometry baseline. It is not SLAM, Nav2 or obstacle avoidance. |
+**Target length:** 90–120 seconds.
+**Purpose:** demonstrate the updated single-robot system, including verified SLAM Toolbox and Nav2 runtime features.
+**Recording rule:** show fresh values from the recording session. Do not stage, fake or silently remove failed states.
 
 ## Before recording
 
-- Keep `~/autofleet-edge` and `~/robofix-ai` side by side.
-- Start the single-robot environment with `./simulation/start_single_robot.sh` from RoboFix AI.
-- Confirm exactly one blue robot, `/model/vehicle_blue/odometry`, `/model/vehicle_blue/scan`, `/clock`, and the two TF publishers.
-- Confirm the LiDAR collector reports `LIVE`, with 360 scan samples; do not reuse the sample metrics in this document as current results.
-- Start Ollama and confirm the configured `qwen2.5:3b` model responds locally.
-- Start Streamlit using the README instructions.
-- Run `PYTHONPATH=. .venv/bin/python -m pytest -q` and record the actual result shown in the terminal.
-- Do not claim that SLAM mapping, map saving, Nav2 goal execution or obstacle avoidance works. The runtime packages were unavailable in the development container; only the configuration scaffold is present.
-- Do not execute the waypoint demo unless the named local Gazebo container, bridge, topic subscriber and clear lane have been checked and the operator has explicitly approved it.
+1. Confirm the single `autofleet-desktop` simulator is running with one blue robot.
+2. Confirm `robofix-slam` and `robofix-nav2` are running.
+3. Run `./deployment/physical_ai/scripts/verify_autonomy.sh`.
+4. Confirm the local Ollama model responds.
+5. Start the Streamlit dashboard and confirm the app at `http://127.0.0.1:8765`.
+6. Collect fresh diagnostics, telemetry and LiDAR measurements before recording the relevant screens.
+7. Do not launch a goal during recording unless the simulation state, clear route and operator approval have been checked. Keep it to a short simulation goal already covered by the tested procedure.
 
-## Suggested closing line
+## Suggested shot sequence
 
-“RoboFix AI now combines ROS 2 diagnostics, live simulated LiDAR, odometry-based 3D visualization, telemetry checks and AutoFleet experiment evidence, while keeping the operator in control. SLAM and Nav2 are the next validation milestone.”
+| Time | Show | Explain |
+|---|---|---|
+| 0–8 s | RoboFix dashboard title and single-robot 3D digital twin | RoboFix brings ROS 2 diagnostics, measured sensor data and local AI explanations together. |
+| 8–22 s | Live Monitoring: collect a fresh node/topic/service snapshot | The dashboard inspects the configured ROS 2 simulation environment. Resource presence is not proof of physical hardware health. |
+| 22–35 s | Live odometry and LiDAR metrics; show the measured LiDAR returns | These are actual Gazebo LaserScan returns and odometry samples, not scripted sensor points or semantic object labels. |
+| 35–50 s | SLAM map image or live map topic; identify the map as partial | SLAM Toolbox consumes the filtered scan and publishes the occupancy grid. The map shows only the currently explored area. |
+| 50–68 s | Nav2 lifecycle status, global/local costmaps and action servers | Nav2's managed nodes and map/costmap inputs were checked in the running Docker sidecars. |
+| 68–82 s | A short successful Nav2 goal result or saved trial table | Four short 0.20 m tests succeeded at a 0.05 m XY tolerance. This is simulation-only evidence, not a long-route benchmark. |
+| 82–98 s | Incident Center and local AI explanation | RoboFix separates confirmed evidence from possible causes and keeps the operator responsible for decisions. |
+| 98–110 s | Research Bridge and project links | RoboFix imports AutoFleet experiment history read-only; it does not silently change the source data. |
+| 110–120 s | Limitations slide or README section | A longer 0.35 m goal test aborted; full-arena mapping, robust multi-obstacle navigation and physical validation remain future work. |
+
+## Suggested narration
+
+“RoboFix AI is a human-supervised robotics diagnostics platform. It monitors ROS 2 resources, odometry and real simulated LiDAR data, and visualizes the single robot in a live 3D view. SLAM Toolbox builds a partial occupancy map from filtered LiDAR. Nav2 is running with active lifecycle nodes, costmaps and navigation actions. Four short forward-goal trials succeeded in simulation, while a longer test aborted, so we are still improving and benchmarking the navigation stack. The Incident Center uses local AI to explain collected evidence, but the operator remains in control. No physical robot or autonomous self-repair is claimed.”
+
+## Existing video attachments
+
+The two 20.47-second clips previously linked in the README are byte-identical earlier dashboard previews. They do not show the current SLAM map or Nav2 runtime. Do not submit them as the final current-build demonstration.
+
+Final video link: add the newly uploaded shareable recording to the Homingo dashboard and update the README only after confirming it plays for a logged-out viewer.

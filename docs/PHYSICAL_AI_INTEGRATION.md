@@ -1,93 +1,115 @@
-# RoboFix AI × AutoFleet-Edge integration
+# RoboFix AI × AutoFleet-Edge: Physical AI integration
 
-## What is live
+**Verification date:** 3 December 2026
+**Environment:** Apple Silicon Mac, Docker, ROS 2 Humble, Gazebo Fortress
+**Scope:** one blue robot in simulation only
 
-RoboFix and AutoFleet-Edge share one blue-robot Gazebo world. The running simulator publishes odometry, velocity-command transport, a real 360-ray LiDAR scan and the simulation clock. The AutoFleet navigation package supplies the odometry-to-base TF broadcaster and the static base-to-LiDAR transform. RoboFix reads the current scan, validates finite ranges, plots measured returns in the 3D scene and includes scan frequency in telemetry diagnosis.
+## What is running
 
-The initial sensor validation run on 2026-12-03 reported:
+RoboFix and AutoFleet-Edge share one single-blue-robot Gazebo world. The simulator publishes odometry, command transport, a 360-sample GPU LiDAR scan and simulation time. The companion AutoFleet navigation package supplies the odometry/base and base/LiDAR TF publishers.
+
+RoboFix reads the live scan, validates finite ranges, converts measurements to 2D returns for the 3D visualization and includes scan frequency in telemetry diagnosis. The autonomy stack consumes a geometry-filtered scan.
+
+The initial sensor validation run on 3 December 2026 recorded:
 
 | Measurement | Value |
 |---|---:|
 | Odometry rate | 19.965 Hz |
 | LiDAR rate | 9.972 Hz |
-| Gazebo median RTF | 1.0 |
+| Median Gazebo RTF | 1.0 |
 | Scan samples | 360 |
-| Finite scan returns | 346 |
+| Finite returns | 346 |
 | Nearest finite return | 2.0501 m |
 | Required ROS 2 application nodes | 3 |
 | ROS 2 topics | 8 |
 
-Those are measurements from the validated scene at that time. LiDAR range returns are not semantic object detections.
+These are historical measurements from that validation sample, not guaranteed values for every run. LiDAR range returns are not semantic object detections.
 
 ## Start the integrated environment
 
-Keep these repositories side by side in the Mac home directory:
+Keep the repositories side by side:
 
 - `~/autofleet-edge`
 - `~/robofix-ai`
 
-From `~/robofix-ai`:
+From the RoboFix root:
 
 ```bash
 ./simulation/start_single_robot.sh
 ```
 
-The simulator start script copies/builds the AutoFleet navigation package, starts the single-robot Gazebo world, bridges odometry/velocity/LiDAR/clock and launches both TF publishers. It does not issue a movement command.
+This starts the single-robot Gazebo world, bridges odometry/velocity/LiDAR/clock and launches the required TF publishers. It does not send a movement command.
 
-Then start RoboFix:
+Then start the autonomy runtime:
 
 ```bash
-.venv/bin/python -m streamlit run app.py \
-  --server.address 127.0.0.1 \
-  --server.port 8765
+./deployment/physical_ai/scripts/start_autonomy.sh
 ```
 
-The dashboard's 3D scene refreshes live odometry and LaserScan measurements. The Live Monitoring tab reports current scan points, nearest returns and front clearance. Telemetry diagnosis measures odometry and LiDAR rates against the explicit 20 Hz and 10 Hz Gazebo settings, adjusted by the observed median RTF.
+The script replaces only the `robofix-slam` and `robofix-nav2` sidecars, confirms that simulator topics are visible, starts the LiDAR self-filter and SLAM, waits for `/map`, starts Nav2 and waits for all seven lifecycle nodes to become active. It does not send a navigation goal.
 
-## SLAM Toolbox and Nav2 runtime deployment
+Start the dashboard:
 
-The SLAM Toolbox and Nav2 stack run in two ARM64-compatible ROS 2 Humble sidecar containers alongside the existing `autofleet-desktop` simulator. Deployment instructions and scripts are in [`deployment/physical_ai/README.md`](../deployment/physical_ai/README.md).
+```bash
+source .venv/bin/activate
+python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8765
+```
 
-Verified runtime components:
+Open `http://127.0.0.1:8765` on the same Mac.
 
-- A geometric LiDAR self-filter uses the measured LiDAR-to-chassis transform and the actual chassis-plus-wheel footprint. It publishes `/model/vehicle_blue/scan_filtered`.
-- SLAM Toolbox consumes that scan, publishes `/map` as an occupancy grid and publishes the `map -> vehicle_blue/odom` transform.
-- Nav2's seven managed lifecycle nodes become active: controller, smoother, planner, behavior server, BT navigator, waypoint follower and velocity smoother.
-- Both global and local costmaps publish; their obstacle layers subscribe to the filtered LiDAR scan.
-- `/navigate_to_pose` and `/navigate_through_poses` action servers are available.
-- A guarded velocity relay connects Nav2's smoothed output to the Gazebo command topic. Its limits are simulation configuration, not a physical-robot safety certificate.
-- Nav2 starts with built-in lifecycle auto-start disabled. A deterministic bring-up script configures and activates all seven lifecycle nodes in order.
-- The Docker healthcheck uses an in-process ROS 2 lifecycle and LiDAR graph probe.
+## Verified autonomy components
 
-### Strict short-goal results
+The live verification on 3 December 2026 confirmed:
 
-The controller XY goal tolerance was tightened to 0.05 m. Four repeated 0.20 m same-heading forward goals were executed through Nav2's `NavigateToPose` action on 2026-12-03. All returned `SUCCEEDED`:
+- LiDAR self-filter node `/robofix_lidar_self_filter` and a publisher on `/model/vehicle_blue/scan_filtered`.
+- SLAM Toolbox node `/slam_toolbox` and a publisher on `/map`.
+- The saved partial map artifact `data/maps/robofix_strict_nav_baseline_partial.pgm` is 233 × 237 cells.
+- All seven managed Nav2 lifecycle nodes active: controller, smoother, planner, behavior server, BT navigator, waypoint follower and velocity smoother.
+- Filtered scan, odometry and TF visible to Nav2.
+- Global and local costmap topics publishing.
+- `/navigate_to_pose` and `/navigate_through_poses` action servers available.
+- Guarded velocity relay active between Nav2 output and the Gazebo velocity command topic.
 
-| Trial | Achieved displacement | Final position error | Final yaw error | Elapsed wall time |
-|---:|---:|---:|---:|---:|
-| 1 | 0.1581 m | 0.0419 m | 0.0000 rad | 4.080 s |
-| 2 | 0.1580 m | 0.0420 m | 0.0000 rad | 4.281 s |
-| 3 | 0.1581 m | 0.0419 m | 0.0000 rad | 4.264 s |
-| 4 | 0.1581 m | 0.0419 m | 0.0000 rad | 4.276 s |
-| **Mean** | **0.1581 m** | **0.0419 m** | **0.0000 rad** | **4.225 s** |
+The verifier is `deployment/physical_ai/scripts/verify_autonomy.sh`.
 
-These results support short straight-line goal execution in the simulation only. They are not a long-route success-rate benchmark or evidence of complete-arena obstacle avoidance. Earlier looser-tolerance records remain in the CSV and are labelled with their 0.15 m tolerance.
+## Recorded Nav2 trials
 
-A separate 0.35 m extension attempt returned `ABORTED`, with a recorded final position error of 0.9824 m, achieved displacement of 1.2877 m and yaw error of 2.5254 rad. The controller log showed repeated collision-check and recovery warnings. It is retained as a failed trial and excluded from the four-run strict baseline. Longer-goal motion remains unvalidated.
+Four 0.20 m same-heading forward goals were executed on 3 December 2026 with an active controller XY goal tolerance of 0.05 m. All four action results were `SUCCEEDED`.
 
-The reproducible benchmark reads the live map-frame pose and configured goal tolerance. Results, including achieved displacement, are appended to `data/maps/nav2_goal_trials.csv`.
+| Trial | Requested goal | Achieved displacement | Final position error | Final yaw error | Elapsed |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 0.20 m | 0.1581 m | 0.0419 m | 0.0000 rad | 4.080 s |
+| 2 | 0.20 m | 0.1580 m | 0.0420 m | 0.0000 rad | 4.281 s |
+| 3 | 0.20 m | 0.1581 m | 0.0419 m | 0.0000 rad | 4.264 s |
+| 4 | 0.20 m | 0.1581 m | 0.0419 m | 0.0000 rad | 4.276 s |
+| **Mean** | **0.20 m** | **0.1581 m** | **0.0419 m** | **0.0000 rad** | **4.225 s** |
 
-### Mapping scope and remaining validation
+A subsequent 0.35 m goal attempt returned `ABORTED` after 44.153 seconds. Its final map-frame position error was 0.9824 m and yaw error was 2.5254 rad. That result remains in the CSV. The cause has not yet been conclusively isolated; it should not be described as a successful long-goal test.
 
-The occupancy grids saved in `data/maps/` are deliberately labelled partial. They show the local environment observed during those runs, not a completed map of the full arena. SLAM loop-closing configuration is enabled but has not been independently benchmarked. Longer multi-obstacle routes, broader obstacle-avoidance tests, repeatable recovery tests and full-arena exploration remain to be completed.
+All measurements are from the simulation map frame. They are not independent ground truth or physical robot results. The four short-goal successes do not demonstrate a strong long-route success rate.
 
-If `autofleet-desktop` is restarted, rerun `./deployment/physical_ai/scripts/start_autonomy.sh` after the simulator is live. The script recreates the two sidecars so they attach to the simulator's current Docker network namespace.
+The complete trial data, including five earlier 0.15 m-tolerance records and the aborted 0.35 m attempt, is stored in [`data/maps/nav2_goal_trials.csv`](../data/maps/nav2_goal_trials.csv).
 
-## Evidence and limitations
+## Mapping scope
 
-- The experiment-history bridge imports AutoFleet CSV records read-only.
-- LiDAR returns are sampled from `/model/vehicle_blue/scan` and converted to 2D points; the autonomy stack uses the self-filtered `/model/vehicle_blue/scan_filtered`.
-- A stale or unavailable scan is labelled and is not presented as current.
-- AI explanations do not establish root cause or prove a repair.
-- The operator-approved bounded waypoint workflow remains separate from the new Nav2 action path.
+The occupancy maps in `data/maps/` are intentionally labelled partial. They represent the area observed during the relevant runs, not a complete arena map. Loop-closure performance has not been independently benchmarked. Full-arena exploration, longer multi-obstacle routes, systematic recovery tests and broader navigation benchmarking remain open work.
+
+To save a map:
+
+```bash
+./deployment/physical_ai/scripts/save_map.sh robofix_exploration
+```
+
+If `autofleet-desktop` is restarted, run `./deployment/physical_ai/scripts/start_autonomy.sh` again after the simulator is ready. This recreates the sidecars in the simulator's current Docker network namespace.
+
+## Evidence, limitations and safety
+
+- The AutoFleet experiment bridge imports CSV records read-only.
+- LiDAR ranges are geometric sensor measurements, not object classes.
+- Stale or unavailable sensor samples are not presented as current.
+- AI explanations do not prove root cause or completed repairs.
+- The older operator-approved fixed waypoint workflow is separate from the Nav2 action-based navigation path.
 - No physical robot has been tested or authorized by this integration.
+- The guarded velocity relay is a simulation configuration, not a physical-hardware safety certification.
+
+See the [deployment guide](../deployment/physical_ai/README.md), [runtime verification record](LIVE_RUNTIME_VERIFICATION_2026-12-03.md) and [RoboFix README](../README.md).
