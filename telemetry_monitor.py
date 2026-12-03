@@ -116,7 +116,6 @@ def analyze_topic_frequency(
 TELEMETRY_CONTAINER = "autofleet-desktop"
 
 BLUE_ODOMETRY = "/model/vehicle_blue/odometry"
-GREEN_ODOMETRY = "/model/vehicle_green/odometry"
 GAZEBO_STATS_TOPIC = "/world/diff_drive/stats"
 
 
@@ -258,15 +257,10 @@ def collect_live_telemetry(sample_seconds=8, rtf_seconds=8):
         ):
             raise ValueError(f"{name} must be an integer from 3 to 60.")
 
-    with ThreadPoolExecutor(max_workers=3) as executor:
+    with ThreadPoolExecutor(max_workers=2) as executor:
         blue_future = executor.submit(
             _sample_topic_frequency,
             BLUE_ODOMETRY,
-            sample_seconds,
-        )
-        green_future = executor.submit(
-            _sample_topic_frequency,
-            GREEN_ODOMETRY,
             sample_seconds,
         )
         rtf_future = executor.submit(
@@ -275,7 +269,6 @@ def collect_live_telemetry(sample_seconds=8, rtf_seconds=8):
         )
 
         blue = blue_future.result()
-        green = green_future.result()
         rtf = rtf_future.result()
 
     rtf_samples = rtf["samples"]
@@ -283,7 +276,6 @@ def collect_live_telemetry(sample_seconds=8, rtf_seconds=8):
     return {
         "topics": {
             BLUE_ODOMETRY: blue,
-            GREEN_ODOMETRY: green,
         },
         "rtf_samples": rtf_samples,
         "real_time_factor": median_real_time_factor(rtf_samples),

@@ -10,7 +10,6 @@ import subprocess
 CONTAINER = "autofleet-desktop"
 TOPICS = {
     "blue": "/model/vehicle_blue/odometry",
-    "green": "/model/vehicle_green/odometry",
 }
 _NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
 
@@ -114,16 +113,11 @@ def _sample_one(topic: str) -> dict:
 
 
 def collect_live_odometry() -> dict:
-    """Collect one current sample from each vehicle concurrently; read-only."""
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        blue_future = pool.submit(_sample_one, TOPICS["blue"])
-        green_future = pool.submit(_sample_one, TOPICS["green"])
-        blue = blue_future.result()
-        green = green_future.result()
+    """Collect one current sample from the single blue robot; read-only."""
+    blue = _sample_one(TOPICS["blue"])
     return {
         "captured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "blue": blue,
-        "green": green,
         "perception": {
             "available": False,
             "explanation": "The inspected ROS topic list did not include camera or LiDAR sensor topics; object detection is not active.",

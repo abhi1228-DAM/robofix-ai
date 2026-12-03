@@ -53,7 +53,7 @@ def test_runner_prevents_concurrent_missions():
     task_id = runner.start("blue")
     assert entered.wait(1.0)
     with pytest.raises(RuntimeError):
-        runner.start("green")
+        runner.start("blue")
     release.set()
     assert wait_for_terminal(runner, task_id)["status"] == "MISSION_COMPLETE"
 
@@ -63,7 +63,7 @@ def test_worker_exception_is_reported():
         raise RuntimeError("test controller failure")
 
     runner = MissionRunner(broken_mission)
-    task_id = runner.start("green")
+    task_id = runner.start("blue")
     snapshot = wait_for_terminal(runner, task_id)
 
     assert snapshot["status"] == "WORKER_FAILED"

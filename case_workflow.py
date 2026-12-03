@@ -17,9 +17,8 @@ from live_odometry import collect_live_odometry
 CONTAINER = "autofleet-desktop"
 COMMAND_TOPICS = {
     "blue": "/model/vehicle_blue/cmd_vel",
-    "green": "/model/vehicle_green/cmd_vel",
 }
-ODOMETRY_VEHICLES = ("blue", "green")
+ODOMETRY_VEHICLES = ("blue",)
 TEST_SPEED_MPS = 0.05
 TEST_PUBLISH_HZ = 5
 TEST_MESSAGE_COUNT = 10  # approximately two seconds at 5 Hz
@@ -117,7 +116,7 @@ def run_safe_motion_test(vehicle: str, on_step: Callable[[str], None] | None = N
     finally block. It never accepts a user-provided command or topic string.
     """
     if vehicle not in COMMAND_TOPICS:
-        return {"status": "REFUSED", "explanation": "Unknown vehicle. Choose blue or green."}
+        return {"status": "REFUSED", "explanation": "This RoboFix simulation is configured for one blue robot only."}
 
     topic = COMMAND_TOPICS[vehicle]
     _step(on_step, "Checking that the local ROS 2 bridge is running.")

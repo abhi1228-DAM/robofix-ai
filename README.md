@@ -8,7 +8,7 @@ Built by **Abhilash B** for **Homingo Hack Days 2026**.
 ![ROS 2](https://img.shields.io/badge/ROS%202-Humble-22314E)
 ![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B)
 ![Ollama](https://img.shields.io/badge/AI-Local%20Ollama-444444)
-![Testing](https://img.shields.io/badge/Automated%20Tests-56%20Passed-success)
+![Testing](https://img.shields.io/badge/Automated%20Tests-55%20Passed-success)
 
 
 ## Overview
@@ -65,10 +65,9 @@ Collects vehicle odometry publication frequencies and Gazebo simulation performa
 
 The current implementation monitors:
 
-| Vehicle | ROS 2 topic | Configured baseline |
+| Robot | ROS 2 topic | Configured baseline |
 |---|---|---:|
-| Blue | `/model/vehicle_blue/odometry` | 1 Hz |
-| Green | `/model/vehicle_green/odometry` | 50 Hz |
+| Blue (single robot) | `/model/vehicle_blue/odometry` | 20 Hz |
 
 The monitoring engine calculates the expected publication frequency using:
 
@@ -152,9 +151,19 @@ This is a clear-lane waypoint controller, not SLAM, Nav2, obstacle avoidance, au
 
 The Incident Center combines collected diagnostic and telemetry evidence, local AI interpretation, a human approval record and a verification workflow. The approval record is session-scoped; it is not a digital signature or proof that an external repair was performed.
 
-### 12. Downloadable Reports
+### 12. AutoFleet-Edge Research Bridge
 
-Supports downloadable diagnostic, AI analysis and mission evidence reports.
+Imports the navigation experiment CSV recorded by AutoFleet-Edge from the shared `autofleet-desktop` ROS 2 container. The bridge validates the CSV schema and numeric fields, then reports run outcomes, odometry-based arrival rate, mean duration, mean path length and final target error.
+
+- Uses a fixed, read-only `docker cp` source path.
+- Rejects malformed and non-finite measurements.
+- Distinguishes unavailable history from an empty history.
+- Does not publish ROS messages, move the robot or modify AutoFleet records.
+- Reports descriptive statistics only; it does not claim learning or improvement without a controlled baseline comparison.
+
+### 13. Downloadable Reports
+
+Supports downloadable diagnostic, AI analysis, mission evidence and AutoFleet experiment summary reports.
 
 ---
 
@@ -180,7 +189,10 @@ flowchart TD
     O --> P[Single-Robot 3D Digital Twin]
     G --> Q[Operator-Approved Simulation Waypoint]
     Q --> B
-    G --> L[Diagnostic and Mission Reports]
+    B --> R[AutoFleet Navigation Experiment CSV]
+    R --> S[Read-Only Research Bridge]
+    S --> G
+    G --> L[Diagnostic, Mission and Research Reports]
 ```
 
 ### Software Components
@@ -191,6 +203,7 @@ flowchart TD
 | `case_workflow.py` | Case classification and vehicle-state explanation |
 | `industrial_mission.py` | Industrial simulation mission execution |
 | `mission_runtime.py` | Background mission execution and status tracking |
+| `autofleet_experiment_bridge.py` | Read-only import, schema validation and descriptive analysis of AutoFleet navigation run CSVs |
 | `live_odometry.py` | Live ROS 2 odometry collection |
 | `robofix_3d_scene.py` | 3D scene visualization |
 | `robofix_mission_node.py` | Fixed ROS 2 waypoint controller executed inside the simulation container |
@@ -228,9 +241,11 @@ The following are observations from one successful live demonstration. They are 
 | ROS 2 services | 6 |
 | Configured resource faults | 0 |
 
-### Telemetry example
+### Historical two-vehicle telemetry example
 
-| Metric | Blue vehicle | Green vehicle |
+The following values are retained as a historical benchmark from an earlier two-vehicle simulation configuration. The current live RoboFix simulation workflow is configured for one blue robot with a 20 Hz odometry plugin baseline.
+
+| Metric | Blue vehicle (historical) | Green vehicle (historical) |
 |---|---:|---:|
 | Observed frequency | 0.768 Hz | 36.755 Hz |
 | Configured baseline | 1 Hz | 50 Hz |
@@ -246,7 +261,7 @@ Valid Gazebo RTF samples: **78**
 
 The automated test suite reported:
 
-**56 tests passed, 0 failed.**
+**55 tests passed, 0 failed** in the current single-robot configuration.
 
 The tests cover:
 
@@ -257,7 +272,7 @@ The tests cover:
 - Case classification, waypoint geometry, mission limits and background mission state.
 - The single-robot 3D scene structure.
 
-The tests validate selected software functions. They do not establish complete system reliability or physical robot health.
+The tests validate selected software functions, including six read-only AutoFleet CSV bridge checks. `pytest.ini` limits collection to this repository’s `tests/` directory so an older nested checkout is not collected accidentally. They do not establish complete system reliability, live cross-process integration or physical robot health.
 
 ## Installation and Setup
 
@@ -364,7 +379,7 @@ RoboFix AI is an educational and experimental diagnostics prototype.
 - Resource discovery does not prove that a robot is physically healthy.
 - Topic availability does not guarantee that valid messages are being received.
 - Telemetry frequency measurements depend on the simulation and observation conditions.
-- The green vehicle's 50 Hz baseline is based on the inspected Gazebo Fortress plugin default and should be checked against the active model configuration.
+- The current live simulation workflow is configured for one blue robot; older two-vehicle telemetry figures are historical and are not treated as current live measurements.
 - The 20% deviation threshold is an initial engineering policy, not a universal robotics standard.
 - Possible causes are not confirmed root causes without additional evidence.
 - Diagnostic commands are intended for manual review.
@@ -381,6 +396,8 @@ Potential future improvements include:
 - Expanded automated integration tests.
 - Additional sensor and controller diagnostics.
 - More detailed diagnostic history and report export.
+- Controlled baseline-versus-upgrade navigation experiments with independent ground truth.
+- A shared experiment schema for additional ROS 2 navigation controllers.
 - Improved command validation and structured troubleshooting workflows.
 
 ## Project Demonstration

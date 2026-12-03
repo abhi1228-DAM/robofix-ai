@@ -7,7 +7,7 @@ def test_blue_no_motion_case():
     assert result["vehicle"] == "blue"
 
 
-def test_green_stuck_case():
+def test_green_case_is_identified_but_not_a_configured_robot():
     result = classify_case("The green vehicle is stuck")
     assert result["kind"] == "NO_MOTION"
     assert result["vehicle"] == "green"

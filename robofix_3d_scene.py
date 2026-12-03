@@ -396,7 +396,7 @@ def _render_scene_snapshot(snapshot):
 def _render_live_scene_fragment():
     """Poll both ROS odometry topics without blocking the rest of the app."""
     snapshot = collect_live_odometry()
-    for vehicle in ("blue", "green"):
+    for vehicle in ("blue",):
         current = snapshot.get(vehicle, {"status": "UNAVAILABLE"})
         session_key = f"robofix_last_{vehicle}_odometry"
         if current.get("status") == "LIVE":
@@ -412,7 +412,7 @@ def _render_live_scene_fragment():
                 snapshot[vehicle] = current
     # ROBOFIX_TRAJECTORY_V3: retain measured local odometry positions for the 3D path.
     snapshot["trajectories"] = {}
-    for vehicle in ("blue", "green"):
+    for vehicle in ("blue",):
         state = snapshot.get(vehicle, {})
         history_key = f"robofix_{vehicle}_trajectory_v3"
         history = list(st.session_state.get(history_key, []))

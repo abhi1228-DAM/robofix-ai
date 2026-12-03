@@ -24,12 +24,6 @@ VEHICLES = {
     "blue": {
         "cmd_topic": "/model/vehicle_blue/cmd_vel",
         "odom_topic": "/model/vehicle_blue/odometry",
-        "world_y_offset": 2.0,
-    },
-    "green": {
-        "cmd_topic": "/model/vehicle_green/cmd_vel",
-        "odom_topic": "/model/vehicle_green/odometry",
-        "world_y_offset": -2.0,
     },
 }
 MISSION_DISTANCE_M = 0.75
@@ -37,7 +31,6 @@ MISSION_SPEED_MPS = 0.05
 MISSION_MAX_ANGULAR_RADPS = 0.12
 MISSION_MAX_DURATION_S = 32.0
 ARRIVAL_TOLERANCE_M = 0.07
-MIN_SAFE_SEPARATION_M = 2.5
 
 
 def normalize_angle(angle: float) -> float:
@@ -56,21 +49,6 @@ def target_from_pose(x: float, y: float, yaw: float, distance_m: float = MISSION
         "x_m": x + distance_m * math.cos(yaw),
         "y_m": y + distance_m * math.sin(yaw),
     }
-
-
-def world_xy(vehicle: str, state: dict) -> tuple[float, float]:
-    """Map vehicle-local odometry into this SDF's known initial world lanes."""
-    if vehicle not in VEHICLES:
-        raise ValueError("Unknown vehicle.")
-    x = state.get("position_x_m")
-    y = state.get("position_y_m")
-    if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in (x, y)):
-        raise ValueError("Vehicle odometry coordinates are unavailable.")
-    return float(x), float(y) + VEHICLES[vehicle]["world_y_offset"]
-
-
-def planar_distance(a: tuple[float, float], b: tuple[float, float]) -> float:
-    return math.hypot(a[0] - b[0], a[1] - b[1])
 
 
 def _docker_exec(script: str, timeout: float = 8.0) -> dict:
@@ -121,7 +99,7 @@ def run_industrial_mission(vehicle: str, on_progress: Callable[[str], None] | No
             on_progress(message)
 
     if vehicle not in VEHICLES:
-        return _result("REFUSED", "Only the configured blue or green simulation vehicle is supported.")
+        return _result("REFUSED", "This RoboFix simulation is configured for one blue robot only.")
 
     config = VEHICLES[vehicle]
     note("Preflight 1/5 — confirming the named simulation container is running.")
@@ -146,21 +124,13 @@ def run_industrial_mission(vehicle: str, on_progress: Callable[[str], None] | No
     if topic_info["returncode"] != 0 or not subscription or int(subscription.group(1)) < 1:
         return _result("REFUSED", "No subscriber was confirmed on the selected Gazebo velocity topic; no movement command was sent.", topic_check=topic_info)
 
-    note("Preflight 4/5 — sampling both vehicles and checking the clear-lane separation.")
+    note("Preflight 4/5 — sampling the blue robot and confirming it is stationary.")
     snapshot = collect_live_odometry()
     selected = snapshot.get(vehicle, {})
-    other_vehicle = "green" if vehicle == "blue" else "blue"
-    other = snapshot.get(other_vehicle, {})
-    if selected.get("status") != "LIVE" or other.get("status") != "LIVE":
-        return _result("REFUSED", "Fresh odometry for both vehicles is required to verify the simulation lanes; no movement command was sent.", before_selected=selected, before_other=other)
-    if selected.get("motion_state") != "STATIONARY" or other.get("motion_state") != "STATIONARY":
-        return _result("REFUSED", "Both vehicles must be stationary before this single-vehicle clear-lane mission; no movement command was sent.", before_selected=selected, before_other=other)
-    try:
-        separation = planar_distance(world_xy(vehicle, selected), world_xy(other_vehicle, other))
-    except ValueError as exc:
-        return _result("REFUSED", str(exc) + " No movement command was sent.")
-    if separation < MIN_SAFE_SEPARATION_M:
-        return _result("REFUSED", f"Current vehicle separation is {separation:.2f} m, below the {MIN_SAFE_SEPARATION_M:.2f} m demo clearance; no movement command was sent.", vehicle_separation_m=separation)
+    if selected.get("status") != "LIVE":
+        return _result("REFUSED", "Fresh blue-robot odometry is required; no movement command was sent.", before_selected=selected)
+    if selected.get("motion_state") != "STATIONARY":
+        return _result("REFUSED", "The blue robot must be stationary before the clear-lane mission; no movement command was sent.", before_selected=selected)
 
     note("Preflight 5/5 — starting the fixed waypoint controller (0.05 m/s, 0.75 m maximum).")
     node_file = Path(__file__).with_name("robofix_mission_node.py")
@@ -272,7 +242,6 @@ def run_industrial_mission(vehicle: str, on_progress: Callable[[str], None] | No
         ), 3)
     except (KeyError, TypeError, ValueError):
         final_payload["final_goal_error_m"] = None
-    final_payload["vehicle_separation_before_m"] = round(separation, 3)
     final_payload["controller_output"] = output_lines[-12:]
     if stop_result["returncode"] != 0:
         final_payload["status"] = "STOP_NOT_CONFIRMED"

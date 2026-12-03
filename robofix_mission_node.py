@@ -12,7 +12,6 @@ from nav_msgs.msg import Odometry
 
 VEHICLES = {
     "blue": ("/model/vehicle_blue/cmd_vel", "/model/vehicle_blue/odometry"),
-    "green": ("/model/vehicle_green/cmd_vel", "/model/vehicle_green/odometry"),
 }
 SPEED = 0.05
 MAX_ANGULAR = 0.12

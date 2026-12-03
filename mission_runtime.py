@@ -15,7 +15,7 @@ from typing import Callable
 
 from industrial_mission import run_industrial_mission
 
-_ALLOWED_VEHICLES = {"blue", "green"}
+_ALLOWED_VEHICLES = {"blue"}
 _PROGRESS_POSITION = re.compile(
     r"position\s*\(([-+]?\d+(?:\.\d+)?),\s*([-+]?\d+(?:\.\d+)?)\)\s*m;\s*"
     r"([-+]?\d+(?:\.\d+)?)\s*m\s+remaining",
@@ -52,7 +52,7 @@ class MissionRunner:
 
     def start(self, vehicle: str) -> str:
         if vehicle not in _ALLOWED_VEHICLES:
-            raise ValueError("Only the configured blue or green Gazebo vehicle is supported.")
+            raise ValueError("This RoboFix simulation is configured for one blue robot only.")
 
         task_id = uuid.uuid4().hex
         now = _timestamp()
