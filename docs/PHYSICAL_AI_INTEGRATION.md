@@ -73,6 +73,8 @@ The controller XY goal tolerance was tightened to 0.05 m. Four repeated 0.20 m s
 
 These results support short straight-line goal execution in the simulation only. They are not a long-route success-rate benchmark or evidence of complete-arena obstacle avoidance. Earlier looser-tolerance records remain in the CSV and are labelled with their 0.15 m tolerance.
 
+A separate 0.35 m extension attempt returned `ABORTED`, with a recorded final position error of 0.9824 m, achieved displacement of 1.2877 m and yaw error of 2.5254 rad. The controller log showed repeated collision-check and recovery warnings. It is retained as a failed trial and excluded from the four-run strict baseline. Longer-goal motion remains unvalidated.
+
 The reproducible benchmark reads the live map-frame pose and configured goal tolerance. Results, including achieved displacement, are appended to `data/maps/nav2_goal_trials.csv`.
 
 ### Mapping scope and remaining validation

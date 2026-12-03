@@ -62,7 +62,9 @@ Four repeated 0.20 m same-heading forward goals were run on 3 December 2026 with
 
 These are short straight-line simulation trials, not a long-route success-rate or obstacle-avoidance benchmark. Five earlier records in the CSV used a looser 0.15 m goal tolerance and are retained for traceability, but are not included in this strict baseline.
 
-The script appends all trials to `data/maps/nav2_goal_trials.csv`, including the live configured tolerance.
+A later 0.35 m extension attempt returned `ABORTED`. Its recorded final position error was 0.9824 m, achieved displacement was 1.2877 m, and yaw error was 2.5254 rad. The controller log showed repeated collision-check and recovery warnings. This failed run is retained in the CSV but excluded from the strict baseline; longer-goal motion needs further investigation.
+
+The script appends all trials to `data/maps/nav2_goal_trials.csv`, including the live configured tolerance and achieved displacement.
 
 ## Save a map
 

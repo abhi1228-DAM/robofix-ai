@@ -173,6 +173,8 @@ RoboFix now has a runnable ROS 2 Humble SLAM Toolbox + Nav2 deployment alongside
 
 All four short forward goals returned `SUCCEEDED` within the configured 0.05 m position tolerance. Five earlier records used a looser 0.15 m tolerance; they remain in the CSV with their tolerance recorded but are excluded from this stricter baseline. The reproducible benchmark logs configured tolerance, achieved displacement and map-frame error in `data/maps/nav2_goal_trials.csv`.
 
+A separate 0.35 m extension attempt returned `ABORTED` after repeated collision-check and recovery warnings. Its final position error was 0.9824 m; it is retained as a failed result and excluded from the strict baseline.
+
 **Limitations:** the saved occupancy grids are partial local maps, not a completed map of the full arena. Only short forward goals have been benchmarked; longer multi-obstacle navigation, full-arena exploration, loop-closure performance and recovery behaviour still need systematic testing. Collision checking remains enabled. No physical robot has been tested or authorized by this integration.
 
 Deployment, verification and map/benchmark instructions: [`deployment/physical_ai/README.md`](deployment/physical_ai/README.md). Integration details and measured limitations: [`docs/PHYSICAL_AI_INTEGRATION.md`](docs/PHYSICAL_AI_INTEGRATION.md).
