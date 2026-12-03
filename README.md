@@ -263,7 +263,7 @@ ollama pull qwen2.5:3b
 
 Ensure the Ollama service is available at:
 
-`http://127.0.0.1:11434`
+http://127.0.0.1:8765
 
 ### 5. Configure the ROS 2 environment
 
