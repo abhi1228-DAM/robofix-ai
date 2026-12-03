@@ -1195,6 +1195,14 @@ with incident_tab:
 
                 case_progress.write("2/5 — Collecting the latest raw 360-ray LiDAR scan.")
                 lidar_snapshot = collect_live_lidar()
+                lidar_evidence = {
+                    key: lidar_snapshot.get(key)
+                    for key in (
+                        "status", "topic", "frame_id", "sample_count", "valid_points",
+                        "range_min_m", "range_max_m", "min_range_m", "front_min_range_m",
+                        "sampled_at", "explanation", "error",
+                    )
+                }
 
                 case_progress.write("3/5 — Inspecting ROS 2 nodes, topics and services.")
                 diagnostic_results, diagnostic_report = collect_diagnostics()
@@ -1224,7 +1232,6 @@ with incident_tab:
                     st.session_state["telemetry_assessments"] = fresh_assessments
                 case_progress.write("4/5 — Combining the case with measured evidence.")
                 vehicle_state = odometry_snapshot.get(selected_vehicle, {})
-                lidar_evidence = {key: value for key, value in lidar_snapshot.items() if key != "points"}
                 evidence = {
                     "case_description": case_text.strip(),
                     "case_category": case_kind,
