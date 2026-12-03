@@ -1,43 +1,29 @@
+# Python environments and generated files
 .venv/
-__pycache__/
-.DS_Store
-.streamlit/secrets.toml
-.env
-
-app_v2_backup.py
-
-# Python
-.venv/
-__pycache__/
-*.pyc
-
-# Local backups
-app_backup.py
-app_backup_before_v4.py
-
-# AI assistant configuration
-.agents/
-.claude/
-
-# macOS
-.DS_Store
-app_backup_before_v5.py
-
-# Development backups
-app_backup_before_ai_fix.py
-live_diagnostics_backup.py
-live_diagnostics_before_daemon_fix.py
-
-# Release backups
-README_before_release.md
-requirements_before_release.txt
-requirements_before_cleanup.txt
-requirements_before_cleanup.txt
-README_before_upgrade.md
-
-*.backup*
-*.bak
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.venv/
+
+# Local configuration and secrets
+.env
+.env.*
+.streamlit/secrets.toml
+
+# macOS and editor files
+.DS_Store
+
+# Development backups and archived checkouts
+*.backup*
+*.bak
+*.orig
+*.save
+app_backup*.py
+app_v2_backup.py
+README_before_*.md
+README.md.backup*
+requirements_before_*.txt
+live_diagnostics_backup.py
+live_diagnostics_before_*.py
+robofix-ai/
+.agents/
+.claude/

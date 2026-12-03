@@ -12,6 +12,11 @@ Built by **Abhilash B** for **Homingo Hack Days 2026**.
 
 
 ## Overview
+
+### Earlier dashboard screenshots
+
+These screenshots predate the latest live LiDAR integration. Use the new Homingo demo video for the current end-to-end build.
+
 <img width="1466" height="872" alt="Screenshot 2026-12-01 at 10 08 01 am" src="https://github.com/user-attachments/assets/ee0c901d-e6a7-4593-81b1-99fa5ef3303e" />
 <img width="1486" height="857" alt="Screenshot 2026-12-01 at 10 08 21 am" src="https://github.com/user-attachments/assets/b4bd1327-f13f-4b4f-a636-60bfbe808741" />
 <img width="1470" height="872" alt="Screenshot 2026-12-01 at 10 09 02 am" src="https://github.com/user-attachments/assets/224cfd59-22c0-4485-8fd7-a53484962c5a" />
@@ -301,22 +306,6 @@ After the initial mission, the controller's arrival tolerance was tightened from
 
 Raw measurements: [`data/waypoint_benchmark_20261203T175346Z.csv`](data/waypoint_benchmark_20261203T175346Z.csv). Reproduce with `PYTHONPATH=. .venv/bin/python scripts/benchmark_waypoint_mission.py` after starting the single-robot simulation.
 
-### Historical two-vehicle telemetry example
-
-The following values are retained as a historical benchmark from an earlier two-vehicle simulation configuration. The current live RoboFix simulation workflow is configured for one blue robot with a 20 Hz odometry plugin baseline.
-
-| Metric | Blue vehicle (historical) | Green vehicle (historical) |
-|---|---:|---:|
-| Observed frequency | 0.768 Hz | 36.755 Hz |
-| Configured baseline | 1 Hz | 50 Hz |
-| RTF-adjusted expected frequency | 0.773 Hz | 38.667 Hz |
-| Deviation | -0.69% | -4.95% |
-| Assessment | NORMAL | NORMAL |
-
-Observed Gazebo median real-time factor: **0.7733**
-
-Valid Gazebo RTF samples: **78**
-
 ### Automated Testing
 
 The automated test suite reported:
@@ -478,17 +467,20 @@ Potential future improvements include:
 - A shared experiment schema for additional ROS 2 navigation controllers.
 - Improved command validation and structured troubleshooting workflows.
 
-## Project Demonstration
+## Project Demonstration and Homingo Submission
 
-**Latest uploaded dashboard walkthrough (about 20 seconds; recorded before the live LiDAR integration):** [Watch the MOV on GitHub](https://github.com/user-attachments/assets/f8f1e5f8-0875-48b2-aeec-99577669c3ba).
+**Important:** the previously uploaded 20-second dashboard walkthrough was recorded before live LiDAR integration. It is retained as an earlier preview only and should **not** be submitted as the final demonstration of the current build.
 
-**Published post:** [LinkedIn demonstration post](https://lnkd.in/p/djr2E7E6).
+Record a fresh short video showing the current application working: live ROS 2 discovery, actual LiDAR range returns, odometry/LiDAR telemetry, and the evidence-based incident workflow. Read the Homingo demo script before recording. The required final video link must be added to the Homingo dashboard by the participant.
 
-**Latest integrated code:** [RoboFix AI physical-AI integration branch](https://github.com/abhi1228-DAM/robofix-ai/tree/feature/physical-ai-integration). Companion [AutoFleet-Edge integration branch](https://github.com/abhi1228-DAM/autofleet-edge/tree/feature/physical-ai-integration).
+- Homingo submission checklist: docs/HOMINGO_SUBMISSION_CHECKLIST.md
+- Physical AI integration status and limitations: docs/PHYSICAL_AI_INTEGRATION.md
+- Earlier dashboard walkthrough — pre-LiDAR integration, not the final submission demo: https://github.com/user-attachments/assets/f8f1e5f8-0875-48b2-aeec-99577669c3ba
+- LinkedIn project post: https://lnkd.in/p/djr2E7E6
+- RoboFix AI integration branch: https://github.com/abhi1228-DAM/robofix-ai/tree/feature/physical-ai-integration
+- Companion AutoFleet-Edge integration branch: https://github.com/abhi1228-DAM/autofleet-edge/tree/feature/physical-ai-integration
 
-**Demo plan:** See [`docs/HOMINGO_DEMO_SCRIPT.md`](docs/HOMINGO_DEMO_SCRIPT.md) and [`docs/PHYSICAL_AI_INTEGRATION.md`](docs/PHYSICAL_AI_INTEGRATION.md) for the updated, evidence-led walkthrough and integration status.
-
-**Screenshots:** The repository currently contains earlier dashboard screenshots in `docs/images/`. Refresh them after recording the final build so the public images match the submitted version.
+The current verified test suite contains 70 passing tests. SLAM Toolbox and Nav2 runtime navigation remain unverified and are explicitly documented as incomplete.
 
 ## Author
 
