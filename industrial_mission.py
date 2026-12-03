@@ -110,12 +110,13 @@ def run_industrial_mission(vehicle: str, on_progress: Callable[[str], None] | No
     if container.returncode != 0 or container.stdout.strip().lower() != "true":
         return _result("REFUSED", "The autofleet-desktop simulation container is not confirmed running; no movement command was sent.", container_check=(container.stdout + container.stderr)[-1500:])
 
-    note("Preflight 2/5 — confirming ROS 2 bridge and Gazebo server.")
-    nodes = _docker_exec("ros2 node list --no-daemon")
-    if nodes["returncode"] != 0 or "/ros_gz_bridge" not in nodes["stdout"]:
-        return _result("REFUSED", "The /ros_gz_bridge node was not confirmed; no movement command was sent.", bridge_check=nodes)
-    gazebo = _docker_exec("ps -ef | grep -E '[i]gn gazebo server'")
-    if gazebo["returncode"] != 0 or "ign gazebo server" not in gazebo["stdout"]:
+    note("Preflight 2/5 — confirming the ROS 2 odometry publisher and Gazebo server.")
+    odom_info = _docker_exec(f"ros2 topic info -v {config['odom_topic']}")
+    publisher = re.search(r"Publisher count:\s*(\d+)", odom_info["stdout"] + odom_info["stderr"])
+    if odom_info["returncode"] != 0 or not publisher or int(publisher.group(1)) < 1:
+        return _result("REFUSED", "A live ROS 2 odometry publisher from the Gazebo bridge was not confirmed; no movement command was sent.", bridge_check=odom_info)
+    gazebo = _docker_exec("ps -ef | grep -E '[i]gn gazebo'")
+    if gazebo["returncode"] != 0 or "ign gazebo" not in gazebo["stdout"]:
         return _result("REFUSED", "The Ignition Gazebo server was not confirmed; no movement command was sent.", gazebo_check=gazebo)
 
     note("Preflight 3/5 — checking the selected Gazebo command subscriber.")

@@ -1,7 +1,6 @@
 """Read-only ROS 2 odometry sampling for RoboFix's digital twin."""
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import math
 import re

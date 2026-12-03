@@ -1735,6 +1735,11 @@ with research_tab:
             "ARRIVED rate",
             f"{success_rate:.1f}%" if success_rate is not None else "Unavailable",
         )
+        if history.get("run_count", 0) < 10:
+            st.warning(
+                f"Small sample: only {history.get('run_count', 0)} validated run(s). "
+                "The ARRIVED rate is descriptive, not statistically reliable; do not claim general performance or improvement from this sample."
+            )
         mean_error = history.get("mean_final_error_m")
         metric_columns[2].metric(
             "Mean final error",

@@ -394,7 +394,7 @@ def _render_scene_snapshot(snapshot):
 
 @st.fragment(run_every="2s")
 def _render_live_scene_fragment():
-    """Poll both ROS odometry topics without blocking the rest of the app."""
+    """Poll the single blue robot odometry topic without blocking the rest of the app."""
     snapshot = collect_live_odometry()
     for vehicle in ("blue",):
         current = snapshot.get(vehicle, {"status": "UNAVAILABLE"})

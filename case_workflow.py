@@ -18,7 +18,9 @@ CONTAINER = "autofleet-desktop"
 COMMAND_TOPICS = {
     "blue": "/model/vehicle_blue/cmd_vel",
 }
-ODOMETRY_VEHICLES = ("blue",)
+ODOMETRY_TOPICS = {
+    "blue": "/model/vehicle_blue/odometry",
+}
 TEST_SPEED_MPS = 0.05
 TEST_PUBLISH_HZ = 5
 TEST_MESSAGE_COUNT = 10  # approximately two seconds at 5 Hz
@@ -119,13 +121,14 @@ def run_safe_motion_test(vehicle: str, on_step: Callable[[str], None] | None = N
         return {"status": "REFUSED", "explanation": "This RoboFix simulation is configured for one blue robot only."}
 
     topic = COMMAND_TOPICS[vehicle]
-    _step(on_step, "Checking that the local ROS 2 bridge is running.")
-    nodes = _run_in_simulation("ros2 node list --no-daemon")
-    if nodes["returncode"] != 0 or "/ros_gz_bridge" not in nodes["stdout"]:
+    _step(on_step, "Checking for a live ROS 2 odometry publisher from the Gazebo bridge.")
+    odom_info = _run_in_simulation(f"ros2 topic info -v {ODOMETRY_TOPICS[vehicle]}")
+    publisher = re.search(r"Publisher count:\s*(\d+)", odom_info["stdout"] + odom_info["stderr"])
+    if odom_info["returncode"] != 0 or not publisher or int(publisher.group(1)) < 1:
         return {
             "status": "REFUSED",
-            "explanation": "The expected /ros_gz_bridge node was not confirmed in autofleet-desktop. No movement command was sent.",
-            "bridge_check": nodes,
+            "explanation": "A live ROS 2 odometry publisher from the Gazebo bridge was not confirmed. No movement command was sent.",
+            "bridge_check": odom_info,
         }
 
     _step(on_step, "Checking that the Gazebo server process is present.")
