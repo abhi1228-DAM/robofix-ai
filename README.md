@@ -435,7 +435,12 @@ Potential future improvements include:
 
 ## Project Demonstration
 
-**Demo video:** Add the final published demonstration link here after recording and review.
+**Demo video:** 
+
+
+https://github.com/user-attachments/assets/f8f1e5f8-0875-48b2-aeec-99577669c3ba
+
+
 
 **Demo plan:** See [`docs/HOMINGO_DEMO_SCRIPT.md`](docs/HOMINGO_DEMO_SCRIPT.md) for a short, evidence-led recording sequence.
 
@@ -453,7 +458,7 @@ Dayananda Sagar University, Bengaluru
 
 **Project:** RoboFix AI  
 **Event:** Homingo Hack Days 2026
-
+**And I'm still working on this project with combining with (autofleet edge) one of my project with robofix combine it will give the best output I think so... coming to that building robotix with advanced features and naming it as robofix 2.0 with autofleet edge.
 ---
 
 *Built to make robotics diagnostics more understandable through evidence-based monitoring, local AI and reproducible software tests.*
