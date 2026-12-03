@@ -119,7 +119,7 @@ def collect_live_odometry() -> dict:
         "blue": blue,
         "perception": {
             "available": False,
-            "explanation": "The inspected ROS topic list did not include camera or LiDAR sensor topics; object detection is not active.",
+            "explanation": "Raw LiDAR scans are collected separately. No camera-based or LiDAR-based object detection pipeline is active.",
         },
         "display_scale": 2.0,
         "display_note": "Separate visual lanes are used because the inspected frame IDs are vehicle-specific odom frames; X/Y readouts remain each vehicle local odometry coordinates.",

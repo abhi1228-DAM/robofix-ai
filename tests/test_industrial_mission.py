@@ -47,3 +47,8 @@ def test_mission_is_configured_for_one_blue_robot():
 def test_mission_limits_are_intentionally_bounded():
     assert MISSION_DISTANCE_M == 0.75
     assert MISSION_SPEED_MPS == 0.05
+
+
+def test_waypoint_arrival_tolerance_is_tightened():
+    from industrial_mission import ARRIVAL_TOLERANCE_M
+    assert ARRIVAL_TOLERANCE_M == 0.03

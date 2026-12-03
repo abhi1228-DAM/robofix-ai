@@ -14,9 +14,10 @@ VEHICLES = {
     "blue": ("/model/vehicle_blue/cmd_vel", "/model/vehicle_blue/odometry"),
 }
 SPEED = 0.05
+MIN_APPROACH_SPEED = 0.008
 MAX_ANGULAR = 0.12
 DISTANCE = 0.75
-ARRIVAL_TOLERANCE = 0.07
+ARRIVAL_TOLERANCE = 0.03
 MAX_DURATION = 32.0
 ODOM_STALE_SECONDS = 4.0
 
@@ -128,7 +129,7 @@ class WaypointMission(Node):
             angular = clamp(0.8 * yaw_error, -MAX_ANGULAR, MAX_ANGULAR)
             phase = "ALIGNING"
         else:
-            linear = min(SPEED, max(0.015, remaining * 0.16))
+            linear = min(SPEED, max(MIN_APPROACH_SPEED, remaining * 0.16))
             angular = clamp(0.8 * yaw_error, -0.08, 0.08)
             phase = "DRIVING"
         self.publish_velocity(linear, angular)
