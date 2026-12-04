@@ -44,3 +44,16 @@ The explorer previously treated only cost-100 cells as unsafe in its global path
 ## Next validation
 
 Restart the Gazebo world from the normal simulator launch (not by teleporting the model), bring up autonomy, verify the initial footprint preflight is clear, and rerun the explorer. Confirm that it rejects high-inflation paths before sending goals and achieves multiple safe frontier arrivals. Do not claim full autonomous exploration until that test passes.
+
+
+## Fresh-world validation after the safety-gate patch
+
+A clean simulator restart was performed using `simulation/start_single_robot.sh --restart`, followed by a fresh SLAM/Nav2 bring-up. This reset the world through the normal Gazebo launcher; the robot was not teleported.
+
+- Initial post-restart footprint preflight: 0 cells at cost >= 90 inside the footprint; 0 hard-lethal cells; nearest forward inflated obstacle clearance 1.521 m.
+- The patched explorer rejected four candidate paths that entered the inflated safety band, with sampled maximum costs 91–92.
+- It selected a different candidate at map pose (1.10, 1.16), about 1.3 m away, after confirming the current footprint had maximum cost 0.
+- The robot moved during the goal attempt, but Nav2 did not report a confirmed goal success before the operator-stop request. The run ended with 0 confirmed frontier arrivals in this fresh run; coverage reported 54.5% at stop.
+- Final velocity was zero. Final footprint preflight: 0 cells at cost >= 90, 0 hard-lethal cells, and approximately 0.995 m forward clearance to the nearest inflated obstacle.
+
+The updated inflation-band gate is therefore verified to reject unsafe candidate paths before goal dispatch. However, repeatable waypoint arrival is still not established. The next unresolved issue is controller/route execution for the remaining candidate; the simulator is left running with the robot stationary. Do not claim completed autonomous exploration.
