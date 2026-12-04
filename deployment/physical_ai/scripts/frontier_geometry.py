@@ -5,6 +5,8 @@ from collections import deque
 import math
 
 
+FAILED_APPROACH_EXCLUSION_M = 0.35
+
 _NEIGHBOURS = (
     (-1, -1), (0, -1), (1, -1),
     (-1, 0),           (1, 0),
@@ -171,7 +173,9 @@ def rank_frontiers(
         extra_cost = int(obstacle_data[index]) if use_costmap else -1
         obstacle[index] = 1 if value >= 65 or extra_cost >= obstacle_threshold else 0
 
-    if not any(free) or not any(unknown):
+    # Out-of-grid neighbours also represent unknown space, so a grid that is
+    # entirely known-free can still expose valid map-edge frontiers.
+    if not any(free):
         return []
 
     # Multi-source BFS provides a cheap, conservative clearance transform.
@@ -188,7 +192,7 @@ def rank_frontiers(
             y, x = divmod(index, width)
             for dx, dy in _NEIGHBOURS:
                 nx, ny = x + dx, y + dy
-                if nx <= 0 or ny <= 0 or nx >= width - 1 or ny >= height - 1:
+                if nx < 0 or ny < 0 or nx >= width or ny >= height:
                     continue
                 neighbour = ny * width + nx
                 if next_distance < distance[neighbour]:
@@ -202,15 +206,27 @@ def rank_frontiers(
     failed = tuple((float(x), float(y)) for x, y in failed)
 
     frontier = bytearray(count)
-    for y in range(1, height - 1):
+    for y in range(height):
         row = y * width
-        for x in range(1, width - 1):
+        for x in range(width):
             index = row + x
             if not free[index] or distance[index] < min_clearance_cells:
                 continue
             if use_costmap and int(obstacle_data[index]) >= obstacle_threshold:
                 continue
-            if any(unknown[(y + dy) * width + (x + dx)] for dx, dy in _NEIGHBOURS):
+            touches_unknown = False
+            for dx, dy in _NEIGHBOURS:
+                nx, ny = x + dx, y + dy
+                if nx < 0 or ny < 0 or nx >= width or ny >= height:
+                    # Cells beyond the current SLAM grid are unexplored. The
+                    # explorer's arena-footprint and Nav2 path checks decide
+                    # whether an edge frontier is actually safe to approach.
+                    touches_unknown = True
+                    break
+                if unknown[ny * width + nx]:
+                    touches_unknown = True
+                    break
+            if touches_unknown:
                 frontier[index] = 1
 
     remaining = {i for i, value in enumerate(frontier) if value}
@@ -223,7 +239,10 @@ def rank_frontiers(
             index = q.popleft()
             y, x = divmod(index, width)
             for dx, dy in _NEIGHBOURS:
-                neighbour = (y + dy) * width + (x + dx)
+                nx, ny = x + dx, y + dy
+                if nx < 0 or ny < 0 or nx >= width or ny >= height:
+                    continue
+                neighbour = ny * width + nx
                 if neighbour in remaining:
                     remaining.remove(neighbour)
                     component.append(neighbour)
@@ -239,8 +258,13 @@ def rank_frontiers(
             sum_x += x
             sum_y += y
             for dx, dy in _NEIGHBOURS:
-                ni = (y + dy) * width + (x + dx)
-                if unknown[ni]:
+                nx, ny = x + dx, y + dy
+                if nx < 0 or ny < 0 or nx >= width or ny >= height:
+                    unknown_dx += dx
+                    unknown_dy += dy
+                    unknown_edges += 1
+                    continue
+                if unknown[ny * width + nx]:
                     unknown_dx += dx
                     unknown_dy += dy
                     unknown_edges += 1
@@ -259,7 +283,10 @@ def rank_frontiers(
                 continue
             if any((wx - vx) ** 2 + (wy - vy) ** 2 < 0.80 ** 2 for vx, vy in visited):
                 continue
-            if any((wx - fx) ** 2 + (wy - fy) ** 2 < 1.00 ** 2 for fx, fy in failed):
+            if any(
+                (wx - fx) ** 2 + (wy - fy) ** 2 < FAILED_APPROACH_EXCLUSION_M ** 2
+                for fx, fy in failed
+            ):
                 continue
             clearance = distance[index] * resolution
             centroid_distance = math.hypot(x - centre_x, y - centre_y) * resolution

@@ -35,7 +35,7 @@ MAP_WAIT_S = 30.0
 MAP_REFRESH_S = 4.0
 MAX_SCAN_SWEEPS = 3
 SCAN_SWEEP_TIMEOUT_S = 60.0
-MAX_BACKUP_RECOVERIES = 8
+MAX_BACKUP_RECOVERIES = 1
 MAX_DRIVE_RECOVERIES = 1
 DRIVE_DISTANCE_M = 0.45
 DRIVE_SPEED_MPS = 0.05
@@ -872,6 +872,20 @@ class FrontierExplorer(Node):
                     f"goals={self.goals_succeeded}/{self.goals_attempted} "
                     "reason=Nav2 did not verify safe arrival; trying another frontier"
                 )
+                # A global path may be valid while fresh rolling LiDAR reveals
+                # an obstacle too close for DWB to maneuver around. Back away
+                # using Nav2's collision-checked BackUp behavior before choosing
+                # the next frontier; never issue an unguarded velocity command.
+                if (
+                    outcome != "CANCELED"
+                    and self.backup_recoveries < MAX_BACKUP_RECOVERIES
+                    and self.backup_clearance()
+                ):
+                    self.publish_state(
+                        f"REPOSITIONED_AFTER_FAILED_FRONTIER "
+                        f"backup_recovery={self.backup_recoveries}; "
+                        "refreshing the live map before selecting another target"
+                    )
 
             # Give SLAM time to integrate newly observed scans before ranking
             # the next frontier. This prevents repeatedly choosing stale edges.

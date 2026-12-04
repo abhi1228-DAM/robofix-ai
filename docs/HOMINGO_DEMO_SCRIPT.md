@@ -1,39 +1,73 @@
-# RoboFix Edge 2.0 — current Homingo demo recording plan
+# RoboFix Edge 2.0 — narrated Homingo demo
 
-**Target length:** 90–120 seconds.
-**Purpose:** demonstrate the updated single-robot system, including verified SLAM Toolbox and Nav2 runtime features.
-**Recording rule:** show fresh values from the recording session. Do not stage, fake or silently remove failed states.
+**Runtime:** approximately 96 seconds
+**Video:** `media/robofix-edge-2-voiceover-demo-2026-12-04.mp4`
+**Presentation:** `presentations/Robofix-Edge-2-Homing-2026-12-04.pptx`
+**Narration:** computer-generated English voice-over (Samantha), not a recording of the participant's own voice.
 
-## Before recording
+## Scene and narration script
 
-1. Confirm the single `autofleet-desktop` simulator is running with one blue robot.
-2. Confirm `robofix-slam` and `robofix-nav2` are running.
-3. Run `./deployment/physical_ai/scripts/verify_autonomy.sh`.
-4. Confirm the local Ollama model responds.
-5. Start the Streamlit dashboard and confirm the app at `http://127.0.0.1:8765`.
-6. Collect fresh diagnostics, telemetry and LiDAR measurements before recording the relevant screens.
-7. Do not launch a goal during recording unless the simulation state, clear route and operator approval have been checked. Keep it to a short simulation goal already covered by the tested procedure.
+| Scene | Approx. time | On-screen visual |
+|---|---:|---|
+| 1. Introduction | 0–8 s | RoboFix project cover and live dashboard |
+| 2. Problem | 8–16 s | Evidence categories |
+| 3. Architecture | 16–27 s | Gazebo → ROS 2 → SLAM/Nav2 → dashboard |
+| 4. Live dashboard | 27–40 s | Fresh live Streamlit dashboard capture |
+| 5. SLAM map | 40–51 s | Latest saved partial occupancy grid |
+| 6. Nav2 readiness | 51–62 s | Lifecycle readiness and exploration outcome |
+| 7. Frontier update | 62–72 s | Boundary-aware frontier detection and tests |
+| 8. Incident Center | 72–79 s | Local AI and human-review workflow |
+| 9. Results and limitations | 79–88 s | Partial coverage and incomplete run |
+| 10. Next steps | 88–96 s | Repeatable exploration roadmap |
 
-## Suggested shot sequence
+### Exact voice-over
 
-| Time | Show | Explain |
-|---|---|---|
-| 0–8 s | RoboFix dashboard title and single-robot 3D digital twin | RoboFix brings ROS 2 diagnostics, measured sensor data and local AI explanations together. |
-| 8–22 s | Live Monitoring: collect a fresh node/topic/service snapshot | The dashboard inspects the configured ROS 2 simulation environment. Resource presence is not proof of physical hardware health. |
-| 22–35 s | Live odometry and LiDAR metrics; show the measured LiDAR returns | These are actual Gazebo LaserScan returns and odometry samples, not scripted sensor points or semantic object labels. |
-| 35–50 s | SLAM map image or live map topic; identify the map as partial | SLAM Toolbox consumes the filtered scan and publishes the occupancy grid. The map shows only the currently explored area. |
-| 50–68 s | Nav2 lifecycle status, global/local costmaps and action servers | Nav2's managed nodes and map/costmap inputs were checked in the running Docker sidecars. |
-| 68–82 s | A short successful Nav2 goal result or saved trial table | Four short 0.20 m tests succeeded at a 0.05 m XY tolerance. This is simulation-only evidence, not a long-route benchmark. |
-| 82–98 s | Incident Center and local AI explanation | RoboFix separates confirmed evidence from possible causes and keeps the operator responsible for decisions. |
-| 98–110 s | Research Bridge and project links | RoboFix imports AutoFleet experiment history read-only; it does not silently change the source data. |
-| 110–120 s | Limitations slide or README section | A longer 0.35 m goal test aborted; full-arena mapping, robust multi-obstacle navigation and physical validation remain future work. |
+**1 — Introduction**
 
-## Suggested narration
+“Hello. RoboFix Edge 2.0 is a human-supervised robotics diagnostics and simulation-navigation platform.”
 
-“RoboFix Edge 2.0 is a human-supervised robotics diagnostics platform. It monitors ROS 2 resources, odometry and real simulated LiDAR data, and visualizes the single robot in a live 3D view. SLAM Toolbox builds a partial occupancy map from filtered LiDAR. Nav2 is running with active lifecycle nodes, costmaps and navigation actions. Four short forward-goal trials succeeded in simulation, while a longer test aborted, so we are still improving and benchmarking the navigation stack. The Incident Center uses local AI to explain collected evidence, but the operator remains in control. No physical robot or autonomous self-repair is claimed.”
+**2 — Problem**
 
-## Existing video attachments
+“Robot debugging splits across ROS graphs, sensor streams, maps and logs. RoboFix brings that evidence into one local workflow.”
 
-The two 20.47-second clips previously linked in the README are byte-identical earlier dashboard previews. They do not show the current SLAM map or Nav2 runtime. Do not submit them as the final current-build demonstration.
+**3 — Architecture**
 
-Final video link: add the newly uploaded shareable recording to the Homingo dashboard and update the README only after confirming it plays for a logged-out viewer.
+“Gazebo simulates one blue robot. ROS 2 carries LiDAR, odometry and TF. SLAM Toolbox maps; Nav2 plans; the dashboard presents the evidence.”
+
+**4 — Live dashboard**
+
+“This is the actual running dashboard. The captured scan had 360 samples, 299 valid returns, a 1.38 metre nearest return and 2.69 metre front clearance.”
+
+**5 — SLAM mapping**
+
+“The latest saved map is 279 by 240 cells at five-centimetre resolution. Its last arena-coverage estimate was 75.6 percent; it is partial.”
+
+**6 — Nav2 and safety**
+
+“All seven Nav2 lifecycle nodes were active. Preflight found zero hard-lethal cells inside the stationary footprint. Four frontier goals were attempted, with zero verified arrivals.”
+
+**7 — Frontier algorithm update**
+
+“We added boundary-aware frontier detection and grid-index safeguards. The full regression suite now passes 105 tests. Collision checks remain enabled.”
+
+**8 — Incident Center**
+
+“Local Ollama explains supplied evidence and possible causes. It does not repair the robot or replace operator decisions.”
+
+**9 — Outcome**
+
+“This exploration run did not finish the arena. The operator stop was acknowledged and measured velocity returned to zero. No physical robot was tested.”
+
+**10 — Next steps**
+
+“Next, we will diagnose Nav2 aborts, improve accessible frontier choices and repeat controlled mapping trials. Thank you.”
+
+## Recording and submission notes
+
+- Dashboard imagery is a fresh capture of the running local Streamlit application on 4 December 2026.
+- The map image is the actual latest saved SLAM Toolbox export.
+- The video uses a computer-generated English voice-over.
+- The narration explicitly discloses the incomplete result: the last coverage estimate was 75.6%, four navigation goals were attempted, and none achieved verified arrival.
+- The robot was stopped by the operator; the stop was acknowledged and measured velocity returned to zero.
+- Results are from simulation only. No physical robot or hardware safety validation is claimed.
+- Upload the MP4 and PowerPoint to the exact Homingo submission fields and verify both links from a logged-out browser.

@@ -10,22 +10,22 @@ Built for **Homingo Hack Days 2026**.
 
 > **One robot. One evidence-driven dashboard. A simulation-first autonomy stack.**
 
-## Watch the project highlight
+## Current narrated demo
 
-[![Watch RoboFix Edge 2.0 — 26-second visual highlight](docs/images/robofix-edge-2-cover.jpg)](media/robofix-edge-2-highlight.mp4)
+[![Watch the RoboFix Edge 2.0 narrated demo](docs/images/robofix-live-dashboard-hero-2026-12-04.png)](media/robofix-edge-2-voiceover-demo-2026-12-04.mp4)
 
-[▶ Open the 26-second RoboFix Edge 2.0 highlight reel](media/robofix-edge-2-highlight.mp4)
+[▶ Watch the 4 December 2026 voice-over demo (MP4)](media/robofix-edge-2-voiceover-demo-2026-12-04.mp4) · [Open the PowerPoint presentation](presentations/Robofix-Edge-2-Homing-2026-12-04.pptx)
 
-*This is a curated visual highlight assembled from an earlier dashboard preview, the saved SLAM map and verified runtime/test results. It is not a fresh end-to-end screen recording. A current live walkthrough is still to be recorded.*
+*The narration is computer-generated English voice-over. Dashboard imagery is captured from the current local app; the map is the latest saved partial SLAM export. The video explicitly reports that autonomous exploration remained incomplete.*
 
 ## Project showcase
 
 | Project visual | What it shows |
 |---|---|
-| ![Dashboard preview](docs/images/robofix-edge-2-dashboard-preview.jpg) | Earlier dashboard UI preview; not the latest live LiDAR/SLAM runtime |
-| ![SLAM occupancy map](docs/images/robofix-slam-map.png) | Actual saved partial occupancy grid from SLAM Toolbox |
-| ![Runtime status](docs/images/robofix-edge-2-runtime-status.jpg) | Verified runtime components from the 3 December simulation session |
-| ![Nav2 trial results](docs/images/robofix-edge-2-nav2-trials.jpg) | Recorded short-goal successes and the longer aborted test |
+| ![Fresh live dashboard capture](docs/images/robofix-live-dashboard-hero-2026-12-04.png) | Actual Streamlit dashboard captured from the running local app on 4 December 2026 |
+| ![Latest partial SLAM occupancy grid](docs/images/robofix-frontier-edgeaware-partial-2026-12-04.png) | Actual saved 279 × 240 occupancy grid from the latest frontier-exploration attempt |
+| ![Earlier runtime status](docs/images/robofix-edge-2-runtime-status.jpg) | Historical runtime evidence from an earlier simulation session |
+| ![Earlier Nav2 trial results](docs/images/robofix-edge-2-nav2-trials.jpg) | Previously recorded short-goal results; not the outcome of the latest frontier run |
 
 
 ![Python](https://img.shields.io/badge/Python-3.x-blue)
@@ -33,7 +33,7 @@ Built for **Homingo Hack Days 2026**.
 ![Gazebo](https://img.shields.io/badge/Simulation-Gazebo%20Fortress-4B6EAF)
 ![Dashboard](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B)
 ![AI](https://img.shields.io/badge/Local%20AI-Ollama-444444)
-![Tests](https://img.shields.io/badge/Tests-97%20passed-success)
+![Tests](https://img.shields.io/badge/Tests-105%20passed-success)
 
 ## Project links
 
@@ -43,10 +43,13 @@ Built for **Homingo Hack Days 2026**.
 - **Live verification evidence:** [docs/LIVE_RUNTIME_VERIFICATION_2026-12-03.md](docs/LIVE_RUNTIME_VERIFICATION_2026-12-03.md)
 - **SLAM + Nav2 deployment guide:** [deployment/physical_ai/README.md](deployment/physical_ai/README.md)
 - **Companion AutoFleet-Edge project:** https://github.com/abhi1228-DAM/autofleet-edge/tree/feature/physical-ai-integration
-- **Homingo demo recording guide:** [docs/HOMINGO_DEMO_SCRIPT.md](docs/HOMINGO_DEMO_SCRIPT.md)
+- **Homingo voice-over demo script:** [docs/HOMINGO_DEMO_SCRIPT.md](docs/HOMINGO_DEMO_SCRIPT.md)
 - **Homingo submission checklist:** [docs/HOMINGO_SUBMISSION_CHECKLIST.md](docs/HOMINGO_SUBMISSION_CHECKLIST.md)
+- **Latest exploration trial report:** [docs/EXPLORATION_TRIAL_2026-12-04.md](docs/EXPLORATION_TRIAL_2026-12-04.md)
+- **PowerPoint presentation:** [presentations/Robofix-Edge-2-Homing-2026-12-04.pptx](presentations/Robofix-Edge-2-Homing-2026-12-04.pptx)
+- **Narrated demo video:** [media/robofix-edge-2-voiceover-demo-2026-12-04.mp4](media/robofix-edge-2-voiceover-demo-2026-12-04.mp4)
 - **LinkedIn launch post draft:** [docs/LINKEDIN_LAUNCH_POST.md](docs/LINKEDIN_LAUNCH_POST.md)
-- **26-second project highlight:** [media/robofix-edge-2-highlight.mp4](media/robofix-edge-2-highlight.mp4)
+- **Earlier visual highlight (preview only):** [media/robofix-edge-2-highlight.mp4](media/robofix-edge-2-highlight.mp4)
 - **LinkedIn project post:** https://lnkd.in/p/djr2E7E6
 
 The Streamlit dashboard is a local application, not a public website. When it is running on the Mac, open [http://127.0.0.1:8765](http://127.0.0.1:8765). This address is not accessible to judges on the public internet.
@@ -88,7 +91,7 @@ The companion SLAM sidecar consumes the geometry-filtered LiDAR scan and publish
   <figcaption>Actual saved SLAM occupancy-grid output from the simulation. This is a partial map of the area observed during that run, not a complete arena map.</figcaption>
 </figure>
 
-Current saved map: [PGM](data/maps/robofix_arena_explored_20261204.pgm) · [YAML metadata](data/maps/robofix_arena_explored_20261204.yaml). The grid is 269 × 239 cells at 0.05 m resolution; 77.5% of its cells are known, so it remains partial.
+Latest frontier-trial map: [PGM](data/maps/robofix_frontier_edgeaware_partial_20261204.pgm) · [YAML metadata](data/maps/robofix_frontier_edgeaware_partial_20261204.yaml) · [PNG preview](docs/images/robofix-frontier-edgeaware-partial-2026-12-04.png). The saved grid is 279 × 240 cells at 0.05 m resolution. The explorer's last reported fixed-arena coverage estimate was 75.6% before the operator stop; this was a partial map and the run did not complete.
 
 ### 5. Nav2 navigation runtime
 
@@ -118,11 +121,12 @@ The single-blue-robot Gazebo simulation was restarted from the corrected SDF. Li
 |---|---|
 | Drive wheels | Axle-aligned cylinders, radius 0.30 m and width 0.12 m |
 | TF/base frame | Nav2 and SLAM use vehicle_blue/drive_axle; chassis and LiDAR remain separate frames |
-| Map size | 269 × 239 cells, 0.05 m resolution |
-| Map known cells | 49,818 / 64,291 (77.5%); partial map |
+| Earlier reference map | 269 × 239 cells, 0.05 m resolution; 77.5% known cells in that saved grid |
+| Latest frontier map | 279 × 240 cells, 0.05 m resolution; partial grid |
+| Latest exploration coverage estimate | 75.6% before stop; arena completion not achieved |
 | Nav2 lifecycle | 7 of 7 active |
 | Footprint preflight | 0 lethal cells inside the stationary footprint |
-| Tests | **97 passed, 0 failed** |
+| Tests | **105 passed, 0 failed** |
 
 ### Forward navigation trials after the geometry/base-frame correction
 
@@ -135,6 +139,8 @@ The single-blue-robot Gazebo simulation was restarted from the corrected SDF. Li
 Seven additional bounded pose/waypoint trials succeeded: one lateral turn and six northbound waypoints. Position errors ranged from 0.0418–0.0438 m, yaw errors from 0.0076–0.1453 rad. See [nav2_pose_trials.csv](data/maps/nav2_pose_trials.csv). Earlier failures remain in [nav2_goal_trials.csv](data/maps/nav2_goal_trials.csv) as an audit trail.
 
 One post-goal spot-check measured Gazebo model x=0.148099 m and ROS odometry x=0.148100 m. These are simulation results, not physical robot validation. The map is still partial and only the explored corridor has been tested.
+
+Latest frontier-exploration outcome: four navigation goals attempted and zero verified arrivals; the explorer acknowledged the operator stop and the robot returned to zero measured velocity. Read the [exploration trial report](docs/EXPLORATION_TRIAL_2026-12-04.md) for measured results and limitations.
 
 Full implementation details: [PHYSICAL_AI_VERIFICATION_2026-12-04.md](docs/PHYSICAL_AI_VERIFICATION_2026-12-04.md).
 
@@ -202,7 +208,7 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765) on the same Mac.
 PYTHONPATH=. .venv/bin/python -m pytest -q tests --import-mode=importlib
 ```
 
-Latest local result: **97 passed** (including SDF, TF and Nav2 footprint regression checks).
+Latest local result on 4 December 2026: **105 passed, 0 failed** (including frontier geometry, map-edge handling, SDF, TF and Nav2 footprint regression checks). This is a software regression result, not proof of complete autonomous exploration.
 
 ### 6. Save a partial map
 
@@ -254,21 +260,22 @@ flowchart TD
 ## Limitations and responsible-use notes
 
 - Simulation-only research prototype; no physical robot has been tested.
-- The current occupancy grid is partial: 77.5% of its cells are known. This is not a ground-truth arena-completeness score.
+- The earlier reference occupancy grid was partial at 77.5% known cells. The latest frontier run reported 75.6% estimated fixed-arena coverage before it was safely stopped. Neither metric represents full-arena completion or a ground-truth completeness score.
 - Validation covers short forward goals and one northbound waypoint corridor. Long multi-obstacle routes and systematic obstacle avoidance remain outstanding.
 - Wheel-geometry and drive-axle-frame changes were applied together; their separate contributions were not isolated in an A/B experiment.
 - Default behavior trees fail fast rather than invoking blind spin or automatic costmap clearing. Complex recovery behavior remains unverified.
 - No trained adaptive controller or human-like robot learning is claimed.
 - AI explanations are not proof of root cause. The velocity relay is not a physical-hardware safety certification.
 
-## Demo video status
+## Demo and presentation status
 
-The two video attachments previously added to the README are identical 20.47-second recordings. They show an earlier dashboard walkthrough and do not demonstrate the current SLAM Toolbox map or Nav2 runtime. Keep them as earlier previews only:
+A new narrated MP4 and a PowerPoint deck are included in the repository:
 
-- [Earlier dashboard preview](https://github.com/user-attachments/assets/88c837b7-bad4-449f-88b9-b15206ddc7f8)
-- [Duplicate uploaded copy](https://github.com/user-attachments/assets/ac16f233-c605-4a58-99a3-99fb80c8305e)
+- [Narrated demo MP4](media/robofix-edge-2-voiceover-demo-2026-12-04.mp4)
+- [PowerPoint deck](presentations/Robofix-Edge-2-Homing-2026-12-04.pptx)
+- [Voice-over script and scene timings](docs/HOMINGO_DEMO_SCRIPT.md)
 
-**A new end-to-end recording of the current build is still needed for the Homingo demo-video field.** Follow [the current demo recording plan](docs/HOMINGO_DEMO_SCRIPT.md), upload the new recording to a shareable host and test its access from a logged-out browser.
+The narration is computer-generated English voice-over. The participant still needs to upload the video and presentation to the exact Homingo submission fields and verify the links from a logged-out browser.
 
 ## Author
 
@@ -316,9 +323,9 @@ Gazebo obstacles are static collision models in `simulation/robofix_single_robot
 
 The RoboFix Gazebo survey now uses a five-waypoint route spanning approximately 14.5 m of nominal waypoint travel. A clean-start run completed 5/5 goals with Nav2 obstacle layers and collision checking enabled. The adjacent dashboard panel displays the live SLAM occupancy grid, robot pose, LiDAR returns, TF state and mapping coverage; the 3D twin now represents the full 14 m × 12 m arena and its seven static obstacles. A saved partial map is available at `data/maps/robofix_full_arena_survey_20261204.pgm` with metadata in the matching YAML. Latest map coverage was 64.1% known cells; do not describe this as full-arena mapping or statistically reliable navigation yet.
 
-Final verification: 97 Python tests pass; live dashboard snapshot reports `COURSE COMPLETE`, current map pose and TF checks; Nav2 lifecycle and footprint preflight pass. The intermittent ROS duplicate-node-name startup warning remains under observation, although the final node listing contained no duplicate exact names.
+Historical survey-route result: a separate fixed five-waypoint route recorded 5/5 goals in its own session with a 64.1% known-cell partial map. This is not the latest frontier-exploration result. The latest regression suite reports 105 passing tests; the latest frontier attempt is documented separately as incomplete. The intermittent ROS duplicate-node-name startup warning remains under observation, although the final node listing contained no duplicate exact names.
 
 
 ### Frontier-based autonomous exploration
 
-The fixed survey route is being superseded by a frontier explorer. It ranks boundaries between known-free and unknown SLAM cells, navigates to selected targets using Nav2, waits for new LiDAR observations, and replans exploration until the reachable frontier set is exhausted or the configured time/goal limit is reached. The map panel displays candidate frontiers and the active target. LiDAR is configured for 360 samples at 10 Hz; Nav2 does not plan through unknown cells, and collision detection remains enabled.
+The frontier explorer ranks boundaries between known-free and unknown SLAM cells, navigates to selected targets using Nav2, waits for new LiDAR observations and replans exploration. The current code includes boundary-aware frontier detection, an arena wall/footprint filter, global full-footprint path validation, collision-aware recovery and operator stop handling. The 4 December trial reached a last-reported 75.6% estimated arena coverage but ended incomplete after four navigation goals produced zero verified arrivals. The stop request was acknowledged and odometry returned to zero velocity. The next work is to investigate Nav2 controller progress and frontier accessibility without weakening collision checks. See [the exploration trial report](docs/EXPLORATION_TRIAL_2026-12-04.md).

@@ -78,8 +78,24 @@ The earlier successful navigation and mapping records in this report remain hist
 
 ## Final submission recheck — 4 December 2026
 
-- Current full regression command: `PYTHONPATH=. .venv/bin/python -m pytest -q tests --import-mode=importlib` — **97 passed**.
+- Current full regression command after the frontier-geometry changes: `PYTHONPATH=. .venv/bin/python -m pytest -q tests --import-mode=importlib` — **105 passed, 0 failed**.
 - Live autonomy verification observed the SLAM map publisher (current live grid width 229), LiDAR self-filter, all seven Nav2 lifecycle nodes active, sensor/odometry/TF publishers, the complete map-to-odom-to-drive-axle and chassis-to-LiDAR TF chain, both costmaps, navigation action servers and guarded velocity relay.
 - TF spot-check: map pose `(1.935, -0.011, yaw=0.867 rad)`; odometry age `0.048 s`.
 - Read-only stationary Nav2 preflight exited `0`: robot linear/angular velocity both `0.0000`; local costmap `160 × 160` at `0.05 m` resolution; zero hard-lethal cost-100 cells inside the configured footprint. There were 27 cost-99 inscribed-inflation gradient cells inside the footprint; the nearest cost-99 gradient cell ahead was 0.002 m beyond the footprint boundary. This is an inflation-cost observation, not a measured physical obstacle clearance.
 - No navigation goal was sent during this final recheck. The earlier recorded goal and waypoint trials remain the navigation performance evidence; no claim of physical-robot validation is made.
+
+## Frontier-based autonomous exploration trial — 4 December 2026
+
+A separate live simulation trial used the boundary-aware frontier geometry update.
+
+- The explorer treated space beyond the current SLAM grid boundary as unexplored and ranked additional frontier candidates.
+- Nav2 path validation and the full asymmetric robot-footprint collision check remained enabled.
+- Latest state before the operator stop: **75.6% estimated fixed-arena coverage**.
+- Navigation outcome: **4 frontier goals attempted; 0 verified successful arrivals**. Some goals were aborted; one remained approximately 1 m from its target without confirmed arrival.
+- The operator stop request was acknowledged. A subsequent odometry check measured linear and angular velocity at 0.0000.
+- The saved partial map is 279 × 240 cells at 0.05 m resolution:
+  - `data/maps/robofix_frontier_edgeaware_partial_20261204.pgm`
+  - `data/maps/robofix_frontier_edgeaware_partial_20261204.yaml`
+- The latest complete regression run after the algorithm update was **105 passed, 0 failed**.
+
+This was an incomplete simulation exploration trial. The 75.6% figure is the last-reported arena estimate, not full-arena completion or the fraction of known cells in the exported occupancy grid. Reliable frontier goal completion, longer routes, systematic obstacle traversal and physical-robot testing remain unverified. See [EXPLORATION_TRIAL_2026-12-04.md](EXPLORATION_TRIAL_2026-12-04.md) for the detailed record.

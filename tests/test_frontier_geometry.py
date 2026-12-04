@@ -237,3 +237,112 @@ def test_arena_coverage_counts_unknown_and_uncertain_cells_as_unmapped():
     assert metrics["known_cells"] == 98
     assert metrics["unknown_cells"] == 2
     assert metrics["coverage_pct"] == 98.0
+
+
+def test_failed_frontier_approach_does_not_blacklist_nearby_cluster_entries():
+    width = height = 40
+    data = [-1] * (width * height)
+    for y in range(8, 25):
+        for x in range(8, 30):
+            data[y * width + x] = 0
+
+    args = (
+        width, height, 0.10, 0.0, 0.0, data, 1.7, 1.7,
+    )
+    options = dict(
+        min_clearance_m=0.0, min_goal_distance_m=0.1,
+        max_goal_distance_m=4.0, min_cluster_size=3, max_results=30,
+    )
+    first = rank_frontiers(*args, **options)
+    assert len(first) >= 2
+
+    failed_point = (first[0]["x"], first[0]["y"])
+    retries = rank_frontiers(*args, failed=[failed_point], **options)
+
+    assert retries
+    distances = [
+        ((item["x"]-failed_point[0])**2 + (item["y"]-failed_point[1])**2)**0.5
+        for item in retries
+    ]
+    assert all(distance >= 0.35 - 1e-9 for distance in distances)
+    assert any(0.35 <= distance < 1.0 for distance in distances)
+
+
+def test_rank_frontiers_detects_unmapped_space_beyond_grid_edge():
+    width = height = 20
+    # The entire published grid is known free; the space beyond its border is
+    # still unexplored and must remain eligible for frontier discovery.
+    data = [0] * (width * height)
+
+    candidates = rank_frontiers(
+        width, height, 0.10, 0.0, 0.0, data, 1.0, 1.0,
+        min_clearance_m=0.0, min_goal_distance_m=0.1,
+        max_goal_distance_m=4.0, min_cluster_size=2, max_results=20,
+    )
+
+    assert candidates
+    assert all(
+        min(
+            abs(c["x"] - 0.05),
+            abs(c["x"] - 1.95),
+            abs(c["y"] - 0.05),
+            abs(c["y"] - 1.95),
+        ) < 1e-9
+        for c in candidates
+    )
+
+
+def test_map_edge_frontier_heading_points_toward_unmapped_space():
+    width = height = 20
+    data = [100] * (width * height)
+    # A free corridor reaches only the east edge; the only unknown region is
+    # outside that edge, so frontier headings should point east.
+    for y in range(8, 13):
+        for x in range(12, 20):
+            data[y * width + x] = 0
+
+    candidates = rank_frontiers(
+        width, height, 0.10, 0.0, 0.0, data, 1.0, 1.0,
+        min_clearance_m=0.0, min_goal_distance_m=0.1,
+        max_goal_distance_m=4.0, min_cluster_size=2, max_results=10,
+    )
+
+    assert candidates
+    assert all(abs(c["x"] - 1.95) < 1e-9 for c in candidates)
+    assert all(abs(c["yaw"]) < 1e-9 for c in candidates)
+
+
+def test_frontier_components_do_not_wrap_across_grid_rows():
+    width = height = 10
+    data = [-1] * (width * height)
+    # These cells are only adjacent if a flattened index is allowed to wrap
+    # from the left edge of one row to the right edge of the previous row.
+    data[5 * width + 0] = 0
+    data[4 * width + 9] = 0
+
+    candidates = rank_frontiers(
+        width, height, 0.10, 0.0, 0.0, data, 0.5, 0.5,
+        min_clearance_m=0.0, min_goal_distance_m=0.1,
+        max_goal_distance_m=5.0, min_cluster_size=2, max_results=10,
+    )
+
+    assert candidates == []
+
+
+def test_edge_frontier_clearance_transform_propagates_to_grid_border():
+    width = height = 12
+    data = [-1] * (width * height)
+    # Free edge cells are only 0.2 m from this obstacle column. With a 0.25 m
+    # minimum clearance they must not become frontier goals.
+    for y in range(3, 7):
+        data[y * width + 9] = 100
+        data[y * width + 10] = 0
+        data[y * width + 11] = 0
+
+    candidates = rank_frontiers(
+        width, height, 0.10, 0.0, 0.0, data, 0.5, 0.5,
+        min_clearance_m=0.25, min_goal_distance_m=0.1,
+        max_goal_distance_m=5.0, min_cluster_size=2, max_results=10,
+    )
+
+    assert candidates == []
