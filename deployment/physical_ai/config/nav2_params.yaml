@@ -6,7 +6,7 @@ bt_navigator:
   ros__parameters:
     use_sim_time: true
     global_frame: map
-    robot_base_frame: vehicle_blue/chassis
+    robot_base_frame: vehicle_blue/drive_axle
     odom_topic: /model/vehicle_blue/odometry
     bt_loop_duration: 10
     default_server_timeout: 20
@@ -33,43 +33,84 @@ controller_server:
     controller_plugins: ["FollowPath"]
     progress_checker:
       plugin: "nav2_controller::SimpleProgressChecker"
-      required_movement_radius: 0.15
-      movement_time_allowance: 10.0
+      required_movement_radius: 0.08
+      movement_time_allowance: 120.0
     goal_checker:
       plugin: "nav2_controller::SimpleGoalChecker"
       stateful: true
-      xy_goal_tolerance: 0.05
-      yaw_goal_tolerance: 0.25
+      xy_goal_tolerance: 0.12
+      # Survey goals need positional arrival; the next path segment sets heading.
+      # A strict final yaw check caused needless in-place turns at mapped frontiers.
+      yaw_goal_tolerance: 3.14159
     FollowPath:
-      plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
-      desired_linear_vel: 0.12
-      lookahead_dist: 0.50
-      min_lookahead_dist: 0.25
-      max_lookahead_dist: 0.70
-      use_velocity_scaled_lookahead_dist: true
+      plugin: "dwb_core::DWBLocalPlanner"
+      debug_trajectory_details: false
+      min_vel_x: -0.02
+      min_vel_y: 0.0
+      max_vel_x: 0.14
+      max_vel_y: 0.0
+      min_vel_theta: -0.30
+      max_vel_theta: 0.30
+      min_speed_xy: 0.0
+      max_speed_xy: 0.16
+      min_speed_theta: 0.0
+      acc_lim_x: 0.15
+      acc_lim_y: 0.0
+      acc_lim_theta: 0.35
+      decel_lim_x: -0.20
+      decel_lim_y: 0.0
+      decel_lim_theta: -0.35
+      vx_samples: 16
+      vy_samples: 1
+      vtheta_samples: 24
+      sim_time: 1.5
+      linear_granularity: 0.05
+      angular_granularity: 0.025
       transform_tolerance: 0.30
-      use_regulated_linear_velocity_scaling: true
-      use_cost_regulated_linear_velocity_scaling: true
-      regulated_linear_scaling_min_radius: 0.90
-      regulated_linear_scaling_min_speed: 0.04
-      use_collision_detection: true
-      max_allowed_time_to_collision_up_to_carrot: 1.0
-      use_rotate_to_heading: true
-      rotate_to_heading_angular_vel: 0.25
-      rotate_to_heading_min_angle: 0.60
-      max_angular_accel: 0.50
-      allow_reversing: false
+      xy_goal_tolerance: 0.12
+      trans_stopped_velocity: 0.02
+      short_circuit_trajectory_evaluation: true
+      stateful: true
+      critics: ["RotateToGoal", "Oscillation", "ObstacleFootprint", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist", "PreferForward"]
+      # Evaluate the full robot footprint against the rolling LiDAR costmap.
+      ObstacleFootprint.scale: 0.05
+      BaseObstacle.scale: 0.10
+      PathAlign.scale: 24.0
+      PathAlign.forward_point_distance: 0.20
+      GoalAlign.scale: 16.0
+      GoalAlign.forward_point_distance: 0.15
+      PathDist.scale: 32.0
+      GoalDist.scale: 24.0
+      RotateToGoal.scale: 16.0
+      RotateToGoal.slowing_factor: 5.0
+      RotateToGoal.lookahead_time: -1.0
+      PreferForward.scale: 3.0
 
 planner_server:
   ros__parameters:
     use_sim_time: true
     expected_planner_frequency: 2.0
-    planner_plugins: ["GridBased"]
-    GridBased:
-      plugin: "nav2_navfn_planner/NavfnPlanner"
-      tolerance: 0.30
-      use_astar: true
-      allow_unknown: true
+    planner_plugins: ["SmacLattice"]
+    SmacLattice:
+      plugin: "nav2_smac_planner/SmacPlannerLattice"
+      tolerance: 0.25
+      allow_unknown: false
+      max_iterations: 1000000
+      max_on_approach_iterations: 3000
+      smooth_path: false
+      lattice_filepath: "/opt/ros/humble/share/nav2_smac_planner/sample_primitives/5cm_resolution/0.5m_turning_radius/diff/output.json"
+      cache_obstacle_heuristic: true
+      reverse_penalty: 2.0
+      change_penalty: 0.05
+      non_straight_penalty: 1.05
+      cost_penalty: 2.0
+      retrospective_penalty: 0.015
+      rotation_penalty: 5.0
+      analytic_expansion_ratio: 3.5
+      analytic_expansion_max_length: 3.0
+      max_planning_time: 10.0
+      lookup_table_size: 20.0
+      allow_reverse_expansion: false
 
 smoother_server:
   ros__parameters:
@@ -87,13 +128,17 @@ behavior_server:
     costmap_topic: local_costmap/costmap_raw
     footprint_topic: local_costmap/published_footprint
     cycle_frequency: 10.0
-    behavior_plugins: ["spin", "wait"]
+    behavior_plugins: ["spin", "backup", "drive_on_heading", "wait"]
     spin:
       plugin: "nav2_behaviors/Spin"
+    backup:
+      plugin: "nav2_behaviors/BackUp"
+    drive_on_heading:
+      plugin: "nav2_behaviors/DriveOnHeading"
     wait:
       plugin: "nav2_behaviors/Wait"
     global_frame: vehicle_blue/odom
-    robot_base_frame: vehicle_blue/chassis
+    robot_base_frame: vehicle_blue/drive_axle
     transform_tolerance: 0.30
     simulate_ahead_time: 1.0
     max_rotational_vel: 0.25
@@ -118,12 +163,12 @@ local_costmap:
       update_frequency: 5.0
       publish_frequency: 2.0
       global_frame: vehicle_blue/odom
-      robot_base_frame: vehicle_blue/chassis
+      robot_base_frame: vehicle_blue/drive_axle
       rolling_window: true
       width: 8
       height: 8
       resolution: 0.05
-      footprint: "[[1.01, 0.925], [1.01, -0.925], [-1.01, -0.925], [-1.01, 0.925]]"
+      footprint: "[[0.300, 0.685], [0.300, -0.685], [-1.711, -0.685], [-1.711, 0.685]]"
       footprint_padding: 0.03
       plugins: ["obstacle_layer", "inflation_layer"]
       obstacle_layer:
@@ -145,7 +190,7 @@ local_costmap:
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 3.0
-        inflation_radius: 0.35
+        inflation_radius: 0.30
       always_send_full_costmap: true
 
 global_costmap:
@@ -155,10 +200,10 @@ global_costmap:
       update_frequency: 2.0
       publish_frequency: 1.0
       global_frame: map
-      robot_base_frame: vehicle_blue/chassis
+      robot_base_frame: vehicle_blue/drive_axle
       resolution: 0.05
       track_unknown_space: true
-      footprint: "[[1.01, 0.925], [1.01, -0.925], [-1.01, -0.925], [-1.01, 0.925]]"
+      footprint: "[[0.300, 0.685], [0.300, -0.685], [-1.711, -0.685], [-1.711, 0.685]]"
       footprint_padding: 0.03
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
       static_layer:
@@ -183,7 +228,7 @@ global_costmap:
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 3.0
-        inflation_radius: 0.35
+        inflation_radius: 0.50
       always_send_full_costmap: true
 
 velocity_smoother:
@@ -192,9 +237,9 @@ velocity_smoother:
     smoothing_frequency: 20.0
     scale_velocities: false
     feedback: "OPEN_LOOP"
-    max_velocity: [0.12, 0.0, 0.25]
+    max_velocity: [0.16, 0.0, 0.30]
     min_velocity: [-0.02, 0.0, -0.25]
-    max_accel: [0.20, 0.0, 0.35]
+    max_accel: [0.22, 0.0, 0.40]
     max_decel: [-0.30, 0.0, -0.35]
     odom_topic: /model/vehicle_blue/odometry
     odom_duration: 0.1

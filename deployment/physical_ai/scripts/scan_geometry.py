@@ -11,7 +11,7 @@ def endpoint_in_robot_footprint(
     lidar_x: float = 0.801,
     lidar_y: float = 0.0,
     footprint_half_length: float = 1.01,
-    footprint_half_width: float = 0.925,
+    footprint_half_width: float = 0.685,
 ) -> bool:
     """Return true when a LiDAR endpoint falls inside the robot footprint.
 

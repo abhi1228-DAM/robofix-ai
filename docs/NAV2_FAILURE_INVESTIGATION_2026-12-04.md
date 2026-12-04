@@ -54,3 +54,31 @@ docker exec robofix-nav2 bash -lc 'source /opt/ros/humble/setup.bash && python3 
 ```
 
 The full trial history is retained in `data/maps/nav2_goal_trials.csv`, including both aborted 0.35 m trials.
+
+
+## 4 December correction and re-validation
+
+The earlier failed and cancelled trials above remain in data/maps/nav2_goal_trials.csv. Further inspection found two linked geometry/base-frame inconsistencies:
+
+1. Differential-drive wheels were represented by spheres. They were changed to axle-aligned cylinders, radius 0.30 m and width 0.12 m, with matching solid-cylinder inertias. The rear caster remains spherical.
+2. SLAM and Nav2 used the geometric chassis centre, while the differential-drive axle is 0.705710 m forward and 0.200 m lower. The TF broadcaster now publishes vehicle_blue/drive_axle, and SLAM/Nav2 use this as their base frame. The footprint is asymmetric around the axle.
+
+These changes were applied together; an A/B experiment isolating their effects was not performed. Collision checking and the guarded velocity relay remained enabled. Default behavior trees now fail fast instead of spinning or repeatedly clearing the costmap.
+
+### Post-correction trials
+
+| Trial | Result | Achieved displacement | Position error | Yaw error | Elapsed |
+|---|---|---:|---:|---:|---:|
+| 0.20 m forward | SUCCEEDED | 0.1581 m | 0.0419 m | 0.0000 rad | 4.082 s |
+| 0.35 m forward | SUCCEEDED | 0.3088 m | 0.0413 m | 0.0037 rad | 7.762 s |
+| 0.35 m forward repeat | SUCCEEDED | 0.3082 m | 0.0434 m | 0.0398 rad | 7.176 s |
+
+Seven bounded pose/waypoint trials also succeeded: one lateral turn and six northbound steps. Position errors ranged from 0.0418–0.0438 m and yaw errors from 0.0076–0.1453 rad. Records are in data/maps/nav2_pose_trials.csv.
+
+A post-goal spot-check measured Gazebo model x=0.148099 m and ROS odometry x=0.148100 m. This is a single-sample check, not a full independent odometry calibration.
+
+### Current map and conclusion
+
+The saved map data/maps/robofix_arena_explored_20261204.pgm is 269 × 239 cells at 0.05 m resolution. 49,818 of 64,291 cells were known (77.5%); it remains partial. The full RoboFix test suite passes 83 tests.
+
+The earlier short-goal drift was resolved for the tested short routes after the combined wheel-geometry and drive-axle-frame correction. Full-arena exploration, systematic multi-obstacle navigation, independent map/odometry ground truth, long-route performance and physical-hardware tests remain unverified.

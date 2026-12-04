@@ -33,13 +33,13 @@ Built for **Homingo Hack Days 2026**.
 ![Gazebo](https://img.shields.io/badge/Simulation-Gazebo%20Fortress-4B6EAF)
 ![Dashboard](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B)
 ![AI](https://img.shields.io/badge/Local%20AI-Ollama-444444)
-![Tests](https://img.shields.io/badge/Tests-79%20passed-success)
+![Tests](https://img.shields.io/badge/Tests-97%20passed-success)
 
 ## Project links
 
 - **Repository:** https://github.com/abhi1228-DAM/robofix-edge-2.0
-- **Current source branch:** https://github.com/abhi1228-DAM/robofix-edge-2.0/tree/main
-- **Physical AI integration report:** [docs/PHYSICAL_AI_INTEGRATION.md](docs/PHYSICAL_AI_INTEGRATION.md)
+- **Current source branch:** https://github.com/abhi1228-DAM/robofix-edge-2.0/tree/feature/physical-ai-integration
+- **Physical AI integration report:** [docs/PHYSICAL_AI_VERIFICATION_2026-12-04.md](docs/PHYSICAL_AI_VERIFICATION_2026-12-04.md)
 - **Live verification evidence:** [docs/LIVE_RUNTIME_VERIFICATION_2026-12-03.md](docs/LIVE_RUNTIME_VERIFICATION_2026-12-03.md)
 - **SLAM + Nav2 deployment guide:** [deployment/physical_ai/README.md](deployment/physical_ai/README.md)
 - **Companion AutoFleet-Edge project:** https://github.com/abhi1228-DAM/autofleet-edge/tree/feature/physical-ai-integration
@@ -88,7 +88,7 @@ The companion SLAM sidecar consumes the geometry-filtered LiDAR scan and publish
   <figcaption>Actual saved SLAM occupancy-grid output from the simulation. This is a partial map of the area observed during that run, not a complete arena map.</figcaption>
 </figure>
 
-Original map files: [PGM](data/maps/robofix_strict_nav_baseline_partial.pgm) · [YAML metadata](data/maps/robofix_strict_nav_baseline_partial.yaml)
+Current saved map: [PGM](data/maps/robofix_arena_explored_20261204.pgm) · [YAML metadata](data/maps/robofix_arena_explored_20261204.yaml). The grid is 269 × 239 cells at 0.05 m resolution; 77.5% of its cells are known, so it remains partial.
 
 ### 5. Nav2 navigation runtime
 
@@ -110,42 +110,33 @@ Original map files: [PGM](data/maps/robofix_strict_nav_baseline_partial.pgm) · 
 
 The read-only bridge imports AutoFleet navigation experiment CSV records, validates the data and summarizes run outcomes. It does not publish ROS messages or change AutoFleet records.
 
-## Verified runtime status — 3 December 2026
+## Verified runtime status — 4 December 2026
 
-The Mac simulation was running during verification. The following checks passed at that time:
+The single-blue-robot Gazebo simulation was restarted from the corrected SDF. Live checks passed for the clock, odometry and LiDAR bridge; LiDAR self-filter; SLAM map; full TF chain; all seven Nav2 lifecycle nodes; navigation actions; guarded velocity relay; and stationary footprint preflight.
 
-| Check | Observed result |
+| Metric | Verified result |
 |---|---|
-| Gazebo simulator container | Running |
-| SLAM Toolbox sidecar | Running; `/slam_toolbox` visible |
-| Filtered LiDAR | `/model/vehicle_blue/scan_filtered` publishing |
-| Occupancy map | `/map` publishing; saved partial map is 233 × 237 cells |
-| Nav2 lifecycle | All 7 managed nodes active |
-| Sensor inputs | Filtered LaserScan, odometry and TF visible |
-| Costmaps | Global and local costmap topics publishing |
-| Navigation actions | Both NavigateToPose and NavigateThroughPoses available |
-| Velocity relay | Node active and connected to Gazebo command topic |
-| Automated tests | **79 passed, 0 failed** |
+| Drive wheels | Axle-aligned cylinders, radius 0.30 m and width 0.12 m |
+| TF/base frame | Nav2 and SLAM use vehicle_blue/drive_axle; chassis and LiDAR remain separate frames |
+| Map size | 269 × 239 cells, 0.05 m resolution |
+| Map known cells | 49,818 / 64,291 (77.5%); partial map |
+| Nav2 lifecycle | 7 of 7 active |
+| Footprint preflight | 0 lethal cells inside the stationary footprint |
+| Tests | **97 passed, 0 failed** |
 
-### Short-goal Nav2 trials
+### Forward navigation trials after the geometry/base-frame correction
 
-Four repeated 0.20 m same-heading forward goals returned `SUCCEEDED` with a configured 0.05 m XY goal tolerance.
+| Requested | Result | Achieved displacement | Final position error | Final yaw error | Elapsed |
+|---:|---|---:|---:|---:|---:|
+| 0.20 m | SUCCEEDED | 0.1581 m | 0.0419 m | 0.0000 rad | 4.082 s |
+| 0.35 m | SUCCEEDED | 0.3088 m | 0.0413 m | 0.0037 rad | 7.762 s |
+| 0.35 m repeat | SUCCEEDED | 0.3082 m | 0.0434 m | 0.0398 rad | 7.176 s |
 
-| Trial | Achieved displacement | Final position error | Final yaw error | Elapsed |
-|---:|---:|---:|---:|---:|
-| 1 | 0.1581 m | 0.0419 m | 0.0000 rad | 4.080 s |
-| 2 | 0.1580 m | 0.0420 m | 0.0000 rad | 4.281 s |
-| 3 | 0.1581 m | 0.0419 m | 0.0000 rad | 4.264 s |
-| 4 | 0.1581 m | 0.0419 m | 0.0000 rad | 4.276 s |
-| **Mean** | **0.1581 m** | **0.0419 m** | **0.0000 rad** | **4.225 s** |
+Seven additional bounded pose/waypoint trials succeeded: one lateral turn and six northbound waypoints. Position errors ranged from 0.0418–0.0438 m, yaw errors from 0.0076–0.1453 rad. See [nav2_pose_trials.csv](data/maps/nav2_pose_trials.csv). Earlier failures remain in [nav2_goal_trials.csv](data/maps/nav2_goal_trials.csv) as an audit trail.
 
-A separate 0.35 m test returned `ABORTED` after 44.153 s, with 0.9824 m final position error and 2.5254 rad yaw error. This failed longer-goal attempt is retained in the raw CSV and is a clear limitation to investigate; it is not hidden from the results.
+One post-goal spot-check measured Gazebo model x=0.148099 m and ROS odometry x=0.148100 m. These are simulation results, not physical robot validation. The map is still partial and only the explored corridor has been tested.
 
-Raw measurements: [data/maps/nav2_goal_trials.csv](data/maps/nav2_goal_trials.csv). These are simulation measurements using the SLAM map transform, not independent physical ground truth. Four short successes do not establish reliable long-route navigation or full-arena obstacle avoidance.
-
-Sensor-rate reference from the initial validated scene: 19.965 Hz odometry, 9.972 Hz LiDAR, median Gazebo RTF 1.0, 360 scan samples and 346 finite returns. These values are a recorded validation sample, not a claim that every later run produces identical readings.
-
-Full verification details: [LIVE_RUNTIME_VERIFICATION_2026-12-03.md](docs/LIVE_RUNTIME_VERIFICATION_2026-12-03.md).
+Full implementation details: [PHYSICAL_AI_VERIFICATION_2026-12-04.md](docs/PHYSICAL_AI_VERIFICATION_2026-12-04.md).
 
 ## Run RoboFix on the Mac
 
@@ -211,7 +202,7 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765) on the same Mac.
 PYTHONPATH=. .venv/bin/python -m pytest -q tests --import-mode=importlib
 ```
 
-Latest local result: **79 passed**.
+Latest local result: **97 passed** (including SDF, TF and Nav2 footprint regression checks).
 
 ### 6. Save a partial map
 
@@ -262,14 +253,13 @@ flowchart TD
 
 ## Limitations and responsible-use notes
 
-- This is a simulation-only research prototype. No physical robot has been tested or authorized by this project.
-- The saved occupancy maps are partial; full-arena exploration and map-quality benchmarking remain outstanding.
-- Five short 0.20 m Nav2 goals succeeded in the recorded trials. Two separate 0.35 m goals aborted; the second reproduced an excessive displacement/rotation during the recovery sequence. The exact RPP collision-prediction cause remains unresolved.
-- Systematic multi-obstacle routes, repeatable recovery tests and robust obstacle-avoidance benchmarking remain to be done.
-- The 0.35 m Nav2 failure reproduced on 4 December 2026; see [the investigation report](docs/NAV2_FAILURE_INVESTIGATION_2026-12-04.md). The autonomy verifier now checks the complete map-to-base TF chain, not merely the presence of `/tf`.
-- The project does not contain a trained adaptive controller or demonstrate human-like robot learning.
-- AI explanations are not proof of root cause and do not represent completed repairs.
-- The velocity relay settings are simulation configuration, not a physical-hardware safety certification.
+- Simulation-only research prototype; no physical robot has been tested.
+- The current occupancy grid is partial: 77.5% of its cells are known. This is not a ground-truth arena-completeness score.
+- Validation covers short forward goals and one northbound waypoint corridor. Long multi-obstacle routes and systematic obstacle avoidance remain outstanding.
+- Wheel-geometry and drive-axle-frame changes were applied together; their separate contributions were not isolated in an A/B experiment.
+- Default behavior trees fail fast rather than invoking blind spin or automatic costmap clearing. Complex recovery behavior remains unverified.
+- No trained adaptive controller or human-like robot learning is claimed.
+- AI explanations are not proof of root cause. The velocity relay is not a physical-hardware safety certification.
 
 ## Demo video status
 
@@ -288,3 +278,47 @@ Dayananda Sagar University, Bengaluru
 
 - GitHub: https://github.com/abhi1228-DAM
 - LinkedIn: https://www.linkedin.com/in/abhi1228-dam/
+
+## Live Gazebo obstacle course, SLAM and perception display
+
+RoboFix Edge 2.0 now includes a single-robot Gazebo arena with a centre-lane obstacle course, live 360-degree LiDAR, SLAM Toolbox mapping and Nav2 patrol controls. The Streamlit view places the 3D digital twin beside a live occupancy map. The map panel displays only the current `/map`, `/model/vehicle_blue/scan`, odometry and TF observations; it does not fabricate a map when those streams are unavailable.
+
+### Start the simulation and autonomy stack
+
+From the RoboFix Edge 2.0 repository root:
+
+```bash
+./simulation/start_single_robot.sh --restart
+./deployment/physical_ai/scripts/start_autonomy.sh
+./deployment/physical_ai/scripts/verify_autonomy.sh
+```
+
+The verification script checks live simulation time, odometry, LiDAR, SLAM, Nav2 lifecycle state, TF connectivity and the stationary footprint preflight. Do not send navigation goals when any preflight or TF check fails.
+
+### Run the obstacle course
+
+Open the Streamlit app and use **Start Nav2 obstacle-course patrol**. The control runs a bounded three-waypoint route through the local Gazebo simulation using the Nav2 `NavigateToPose` action. It first runs the live TF and footprint preflight. Use **Stop patrol** to request cancellation. The route uses the current SLAM map and LiDAR obstacle layer; it is not a direct open-loop velocity animation.
+
+### What the adjacent monitor displays
+
+- Live occupancy grid from SLAM Toolbox (`/map`).
+- Robot pose and measured trajectory from the TF tree.
+- Current LiDAR returns and nearest valid range.
+- Patrol / Nav2 state and live TF edge verification.
+- A clear waiting or unavailable state when a required ROS stream is missing.
+
+Gazebo obstacles are static collision models in `simulation/robofix_single_robot.sdf`. The 3D twin is a browser-rendered visualization; the adjacent occupancy map and telemetry are the live ROS data.
+
+
+**Patrol note:** The current three-waypoint route is spawn-anchored. Reset Gazebo to its initial pose before repeating it. A clean-start repeatability issue is documented in `docs/GAZEBO_OBSTACLE_COURSE_2026-12-04.md`; the patrol control blocks when the robot is not at the validated spawn pose.
+
+### Full-arena survey update (4 Dec 2026)
+
+The RoboFix Gazebo survey now uses a five-waypoint route spanning approximately 14.5 m of nominal waypoint travel. A clean-start run completed 5/5 goals with Nav2 obstacle layers and collision checking enabled. The adjacent dashboard panel displays the live SLAM occupancy grid, robot pose, LiDAR returns, TF state and mapping coverage; the 3D twin now represents the full 14 m × 12 m arena and its seven static obstacles. A saved partial map is available at `data/maps/robofix_full_arena_survey_20261204.pgm` with metadata in the matching YAML. Latest map coverage was 64.1% known cells; do not describe this as full-arena mapping or statistically reliable navigation yet.
+
+Final verification: 97 Python tests pass; live dashboard snapshot reports `COURSE COMPLETE`, current map pose and TF checks; Nav2 lifecycle and footprint preflight pass. The intermittent ROS duplicate-node-name startup warning remains under observation, although the final node listing contained no duplicate exact names.
+
+
+### Frontier-based autonomous exploration
+
+The fixed survey route is being superseded by a frontier explorer. It ranks boundaries between known-free and unknown SLAM cells, navigates to selected targets using Nav2, waits for new LiDAR observations, and replans exploration until the reachable frontier set is exhausted or the configured time/goal limit is reached. The map panel displays candidate frontiers and the active target. LiDAR is configured for 360 samples at 10 Hz; Nav2 does not plan through unknown cells, and collision detection remains enabled.

@@ -25,7 +25,7 @@ class ScanSelfFilter(Node):
         self.create_timer(5.0, self.report)
         self.get_logger().info(
             "Filtering self-returns against chassis footprint "
-            "x=[-1.01, 1.01] m, y=[-0.925, 0.925] m; "
+            "x=[-1.01, 1.01] m, y=[-0.685, 0.685] m; "
             "LiDAR transform in chassis frame=(0.801, 0.0, 0.0) m/rad"
         )
 

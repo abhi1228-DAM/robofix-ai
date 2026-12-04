@@ -44,3 +44,8 @@ echo "=== Velocity relay and Gazebo command interface ==="
 docker exec robofix-nav2 bash -lc 'source /opt/ros/humble/setup.bash && ros2 node list | grep -Fx /robofix_nav2_cmd_vel_relay'
 docker exec robofix-nav2 bash -lc 'source /opt/ros/humble/setup.bash && ros2 topic info /cmd_vel'
 docker exec robofix-nav2 bash -lc 'source /opt/ros/humble/setup.bash && ros2 topic info /model/vehicle_blue/cmd_vel'
+
+
+echo
+echo "=== Stationary footprint and forward-clearance preflight ==="
+docker exec robofix-nav2 bash -lc 'source /opt/ros/humble/setup.bash && python3 /config/preflight_nav2.py'

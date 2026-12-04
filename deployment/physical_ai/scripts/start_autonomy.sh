@@ -21,7 +21,7 @@ fi
 
 mkdir -p "$MAP_DIR"
 
-SIM_TOPICS="$(docker exec "$SIM_CONTAINER" bash -lc 'source /opt/ros/humble/setup.bash && timeout 10 ros2 topic list' 2>/dev/null || true)"
+SIM_TOPICS="$(docker exec --user ubuntu "$SIM_CONTAINER" bash -lc 'source /opt/ros/humble/setup.bash && timeout 10 ros2 topic list' 2>/dev/null || true)"
 for topic in /model/vehicle_blue/scan /model/vehicle_blue/odometry /model/vehicle_blue/cmd_vel /clock /tf; do
   if ! grep -Fxq "$topic" <<<"$SIM_TOPICS"; then
     echo "ERROR: simulator topic '$topic' is not visible. Current topics:" >&2
@@ -29,6 +29,12 @@ for topic in /model/vehicle_blue/scan /model/vehicle_blue/odometry /model/vehicl
     exit 1
   fi
 done
+
+# Topic discovery alone is insufficient: require live simulation time and odometry.
+if ! docker exec --user ubuntu "$SIM_CONTAINER" bash -lc 'source /opt/ros/humble/setup.bash && timeout 5 ros2 topic echo --once /clock >/dev/null && timeout 5 ros2 topic echo --once /model/vehicle_blue/odometry >/dev/null'; then
+  echo "ERROR: Gazebo clock or odometry is not publishing fresh messages. Check the world-clock bridge and simulator." >&2
+  exit 1
+fi
 
 # Replace only the autonomy sidecars created by this deployment.
 docker rm -f robofix-nav2 robofix-slam >/dev/null 2>&1 || true
@@ -50,6 +56,8 @@ docker run -d \
   --volume "$CONFIG_DIR/slam_toolbox.yaml:/config/slam_toolbox.yaml:ro" \
   --volume "$SCRIPT_DIR/scan_self_filter.py:/config/scan_self_filter.py:ro" \
   --volume "$SCRIPT_DIR/scan_geometry.py:/config/scan_geometry.py:ro" \
+  --volume "$SCRIPT_DIR/live_map_snapshot.py:/config/live_map_snapshot.py:ro" \
+  --volume "$SCRIPT_DIR/frontier_geometry.py:/config/frontier_geometry.py:ro" \
   --volume "$MAP_DIR:/maps" \
   --entrypoint bash \
   husarion/slam-toolbox:humble \
@@ -119,10 +127,16 @@ docker run -d \
   --volume "$LAUNCH_DIR/navigate_through_poses_w_replanning_and_recovery.xml:/config/navigate_through_poses_w_replanning_and_recovery.xml:ro" \
   --volume "$SCRIPT_DIR/wait_nav2_active.py:/config/wait_nav2_active.py:ro" \
   --volume "$SCRIPT_DIR/cmd_vel_relay.py:/config/cmd_vel_relay.py:ro" \
+  --volume "$SCRIPT_DIR/velocity_safety.py:/config/velocity_safety.py:ro" \
   --volume "$SCRIPT_DIR/benchmark_nav2_goal.py:/config/benchmark_nav2_goal.py:ro" \
   --volume "$SCRIPT_DIR/bringup_nav2.py:/config/bringup_nav2.py:ro" \
   --volume "$SCRIPT_DIR/nav2_healthcheck.py:/config/nav2_healthcheck.py:ro" \
   --volume "$SCRIPT_DIR/verify_tf_chain.py:/config/verify_tf_chain.py:ro" \
+  --volume "$SCRIPT_DIR/nav2_obstacle_course.py:/config/nav2_obstacle_course.py:ro" \
+  --volume "$SCRIPT_DIR/frontier_explorer.py:/config/frontier_explorer.py:ro" \
+  --volume "$SCRIPT_DIR/frontier_geometry.py:/config/frontier_geometry.py:ro" \
+  --volume "$SCRIPT_DIR/tf_edge_snapshot.py:/config/tf_edge_snapshot.py:ro" \
+  --volume "$SCRIPT_DIR/preflight_nav2.py:/config/preflight_nav2.py:ro" \
   --volume "$MAP_DIR:/maps" \
   --entrypoint bash \
   husarion/navigation2:humble \

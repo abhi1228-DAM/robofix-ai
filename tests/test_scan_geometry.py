@@ -6,15 +6,15 @@ from deployment.physical_ai.scripts.scan_geometry import endpoint_in_robot_footp
 
 
 def test_filters_a_return_inside_right_wheel_envelope():
-    assert endpoint_in_robot_footprint(0.76, -math.pi / 2) is True
+    assert endpoint_in_robot_footprint(0.60, -math.pi / 2) is True
 
 
-def test_filters_a_return_inside_outer_wheel_edge():
-    assert endpoint_in_robot_footprint(0.90, -math.pi / 2) is True
+def test_keeps_a_return_outside_cylindrical_wheel_envelope():
+    assert endpoint_in_robot_footprint(0.76, -math.pi / 2) is False
 
 
 def test_keeps_an_external_return_beyond_the_wheel_envelope():
-    assert endpoint_in_robot_footprint(1.0, -math.pi / 2) is False
+    assert endpoint_in_robot_footprint(0.90, -math.pi / 2) is False
 
 
 def test_keeps_a_forward_external_obstacle_return():

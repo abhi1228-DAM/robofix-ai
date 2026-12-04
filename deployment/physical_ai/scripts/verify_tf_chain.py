@@ -42,21 +42,38 @@ def main() -> int:
     rclpy.init()
     node = TfAudit()
     deadline = time.monotonic() + 8.0
-    transform = None
+    map_to_drive_axle = None
+    chassis_to_drive_axle = None
+    chassis_to_lidar = None
     try:
+        # TF messages arrive asynchronously on /tf and /tf_static. Wait until
+        # both branches of the chain are in the buffer; do not check the static
+        # LiDAR transform immediately after the first dynamic lookup succeeds.
         while time.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=0.1)
             try:
-                transform = node.buffer.lookup_transform(
-                    "map", "vehicle_blue/chassis", rclpy.time.Time()
+                map_to_drive_axle = node.buffer.lookup_transform(
+                    "map", "vehicle_blue/drive_axle", rclpy.time.Time()
+                )
+                chassis_to_drive_axle = node.buffer.lookup_transform(
+                    "vehicle_blue/chassis", "vehicle_blue/drive_axle", rclpy.time.Time()
+                )
+                chassis_to_lidar = node.buffer.lookup_transform(
+                    "vehicle_blue/chassis", "vehicle_blue/lidar_link", rclpy.time.Time()
                 )
                 if node.odom is not None:
                     break
             except Exception:
                 continue
 
-        if transform is None:
-            print("FAIL: map -> vehicle_blue/chassis transform unavailable")
+        if map_to_drive_axle is None:
+            print("FAIL: map -> vehicle_blue/drive_axle transform unavailable")
+            return 1
+        if chassis_to_drive_axle is None:
+            print("FAIL: vehicle_blue/chassis -> vehicle_blue/drive_axle TF unavailable")
+            return 1
+        if chassis_to_lidar is None:
+            print("FAIL: vehicle_blue/chassis -> vehicle_blue/lidar_link TF unavailable")
             return 1
         if node.odom is None:
             print("FAIL: fresh Gazebo odometry unavailable")
@@ -70,8 +87,26 @@ def main() -> int:
             print(f"FAIL: unexpected odometry child frame {message.child_frame_id!r}")
             return 1
 
-        p = transform.transform.translation
-        q = transform.transform.rotation
+        axle = chassis_to_drive_axle.transform.translation
+        if (abs(axle.x - 0.705710) > 0.03 or abs(axle.y) > 0.03
+                or abs(axle.z + 0.200) > 0.03):
+            print(
+                "FAIL: chassis -> drive axle transform does not match the SDF; "
+                f"translation=({axle.x:.3f}, {axle.y:.3f}, {axle.z:.3f}) m"
+            )
+            return 1
+
+        sensor = chassis_to_lidar.transform.translation
+        sensor_offset = math.hypot(sensor.x, sensor.y)
+        if abs(sensor_offset - 0.801427) > 0.03 or abs(sensor.z - 0.275) > 0.03:
+            print(
+                "FAIL: chassis -> lidar transform does not match the Gazebo SDF; "
+                f"xy offset={sensor_offset:.3f} m, z={sensor.z:.3f} m"
+            )
+            return 1
+
+        p = map_to_drive_axle.transform.translation
+        q = map_to_drive_axle.transform.rotation
         yaw = math.atan2(
             2.0 * (q.w * q.z + q.x * q.y),
             1.0 - 2.0 * (q.y * q.y + q.z * q.z),
@@ -90,7 +125,7 @@ def main() -> int:
             return 1
 
         print(
-            "PASS: map -> vehicle_blue/odom -> vehicle_blue/chassis TF chain; "
+            "PASS: map -> odom -> drive axle, chassis -> axle and chassis -> LiDAR TF; "
             f"map pose=({p.x:.3f}, {p.y:.3f}, yaw={yaw:.3f} rad), "
             f"odometry age={age:.3f} s"
         )

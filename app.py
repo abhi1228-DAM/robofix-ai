@@ -11,6 +11,9 @@ from live_odometry import collect_live_odometry
 from live_lidar import collect_live_lidar
 from autofleet_experiment_bridge import load_experiment_history
 from datetime import datetime
+from nav2_patrol_runtime import (
+    start_obstacle_course, stop_obstacle_course, read_obstacle_course_log,
+)
 
 from live_diagnostics import collect_diagnostics
 from fault_detector import detect_faults
@@ -468,6 +471,52 @@ def render_robofix_explainability():
 # ROBOFIX_3D_SCENE_V2
 from robofix_3d_scene import render_robofix_scene
 render_robofix_scene()
+
+st.markdown("### Autonomous frontier-based mapping")
+st.caption(
+    "The robot repeatedly identifies frontiers between known and unknown space, "
+    "chooses a reachable target, navigates with Nav2 obstacle checking, then "
+    "rebuilds the frontier list from the updated live SLAM map. It only calls ""the run complete at 95% known map coverage; otherwise it reports blocked/incomplete. ""The map panel "
+    "shows unexplored boundaries and the current target. Simulation only."
+)
+patrol_confirmed = st.checkbox(
+    "I confirm this is the RoboFix Gazebo simulation, not a physical robot.",
+    key="rf_nav2_patrol_confirm_v1",
+)
+patrol_start_col, patrol_stop_col = st.columns(2)
+with patrol_start_col:
+    if st.button(
+        "▶ Start autonomous mapping exploration",
+        type="primary",
+        use_container_width=True,
+        disabled=not patrol_confirmed,
+        key="rf_nav2_patrol_start_v1",
+    ):
+        with st.status("Checking live TF and robot footprint before frontier exploration...", expanded=True) as patrol_status:
+            patrol_result = start_obstacle_course()
+            patrol_status.write(patrol_result.get("detail", "No additional detail."))
+            patrol_status.update(
+                label=f"Exploration launch: {patrol_result.get('status', 'UNKNOWN')}",
+                state="complete" if patrol_result.get("status") == "STARTED" else "error",
+            )
+with patrol_stop_col:
+    if st.button(
+        "■ Stop exploration",
+        use_container_width=True,
+        key="rf_nav2_patrol_stop_v1",
+    ):
+        stop_result = stop_obstacle_course()
+        if stop_result.get("status") == "STOP_REQUESTED":
+            st.success("Nav2 patrol stop requested.")
+        else:
+            st.warning(stop_result.get("detail", "Stop request could not be confirmed."))
+
+with st.expander("Frontier exploration activity log", expanded=False):
+    patrol_log = read_obstacle_course_log()
+    if patrol_log.strip():
+        st.code(patrol_log[-5000:], language="text")
+    else:
+        st.caption("No obstacle-course run has been recorded in this session.")
 
 render_robofix_explainability()
 

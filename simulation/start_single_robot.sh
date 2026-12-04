@@ -95,10 +95,27 @@ if ! docker exec --user ubuntu "$CONTAINER" bash -lc 'pgrep -f "[/]opt/ros/humbl
   '
 fi
 
-sleep 2
 echo "RoboFix single-robot Gazebo environment started. No movement command was sent."
+echo "Waiting for required integration nodes to appear in the ROS graph..."
 docker exec --user ubuntu "$CONTAINER" bash -lc '
   source /opt/ros/humble/setup.bash
+  ready=0
+  for attempt in {1..20}; do
+    node_list="$(ros2 node list 2>/dev/null || true)"
+    if grep -qx "/autofleet_odom_tf_broadcaster" <<< "$node_list" &&
+       grep -qx "/autofleet_lidar_static_tf" <<< "$node_list"; then
+      ready=1
+      break
+    fi
+    sleep 1
+  done
+  if [[ "$ready" != "1" ]]; then
+    echo "Required integration nodes did not become ready within 20 seconds." >&2
+    ros2 node list >&2 || true
+    echo "--- sensor launch log ---" >&2
+    tail -80 /tmp/autofleet_sensors_launch.log >&2 || true
+    exit 1
+  fi
   topic_list="$(ros2 topic list)"
   if grep -q "/model/vehicle_green/" <<< "$topic_list"; then
     echo "Legacy two-robot ROS topics are still active. Stop the old diff_drive demo and reset the ROS graph before using the single-robot workflow." >&2
@@ -106,7 +123,7 @@ docker exec --user ubuntu "$CONTAINER" bash -lc '
   fi
   node_list="$(ros2 node list)"
   echo "--- Required integration nodes ---"
-  for required_node in /ros_gz_bridge /autofleet_odom_tf_broadcaster /autofleet_lidar_static_tf; do
+  for required_node in /autofleet_odom_tf_broadcaster /autofleet_lidar_static_tf; do
     if ! grep -qx "$required_node" <<< "$node_list"; then
       echo "Missing required integration node: $required_node" >&2
       echo "See /tmp/autofleet_sensors_launch.log inside the container." >&2
@@ -114,6 +131,7 @@ docker exec --user ubuntu "$CONTAINER" bash -lc '
     fi
     echo "$required_node"
   done
+  echo "ROS-Gazebo bridge is verified through live odometry, LiDAR, command and clock topic endpoints below."
   echo "--- Blue robot topics ---"
   grep "/model/vehicle_blue/" <<< "$topic_list"
   echo "--- Odometry publisher ---"

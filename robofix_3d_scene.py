@@ -1,6 +1,8 @@
 import json
 from live_odometry import collect_live_odometry
 from live_lidar import collect_live_lidar
+from live_mapping import collect_live_mapping
+from mapping_display import render_mapping_display
 from streamlit.components.v1 import html
 import streamlit as st
 
@@ -161,18 +163,49 @@ try {
     mesh.position.set(x,y,z); mesh.castShadow=true; parent.add(mesh); return mesh;
   };
 
-  // Industrial floor and compact robot-cell platform.
+  // Arena-sized platform: the real Gazebo world is 14 m x 12 m.
+  // Odom-to-scene mapping is x=-0.8+x*0.45, z=-1.0+y*0.45.
+  const DISPLAY_SCALE = 0.45;
+  const sceneX = x => -.8 + x * DISPLAY_SCALE;
+  const sceneZ = y => -1.0 + y * DISPLAY_SCALE;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(40,40), mat(0x081321,.25,.88));
   floor.rotation.x=-Math.PI/2; floor.position.y=-.03; floor.receiveShadow=true; scene.add(floor);
   const grid = new THREE.GridHelper(30,60,0x1a5278,0x102a43); grid.position.y=-.012; scene.add(grid);
-  box(5.7,.22,4.2,mat(0x1b2a3b,.78,.34),-.2,.08,0);
-  box(5.5,.035,4,mat(0x0a1b2d,.55,.42),-.2,.205,0);
+  const arenaMat = mat(0x1b2a3b,.78,.34);
+  const arenaTop = mat(0x0a1b2d,.55,.42);
+  box(6.42,.22,5.52,arenaMat,sceneX(3.446),.08,sceneZ(0));
+  box(6.30,.035,5.40,arenaTop,sceneX(3.446),.205,sceneZ(0));
   const edgeMat = new THREE.MeshStandardMaterial({color:0x137fb4,emissive:0x07517d,emissiveIntensity:1.2,metalness:.6,roughness:.25});
-  for (const z of [-2.04,2.04]) box(5.35,.022,.025,edgeMat,-.2,.23,z);
-  for (const x of [-2.96,2.56]) box(.025,.022,4.05,edgeMat,x,.23,0);
+  for (const y of [-6,6]) box(6.18,.022,.025,edgeMat,sceneX(3.446),.23,sceneZ(y));
+  for (const x of [-3.554,10.446]) box(.025,.022,5.25,edgeMat,sceneX(x),.23,sceneZ(0));
+
+  // Static arena walls and the seven Gazebo obstacle models. Positions and
+  // dimensions are transformed from the same world geometry as the SDF.
+  const wallMat = mat(0x344d64,.72,.42);
+  const obstacleMat = mat(0x8c4d36,.48,.43,0x321006);
+  const obstacleAccent = mat(0xd18a42,.55,.34,0x4a2105);
+  const wallH = 1.2 * DISPLAY_SCALE;
+  box(14*DISPLAY_SCALE,wallH,.2*DISPLAY_SCALE,wallMat,sceneX(3.446),.23+wallH/2,sceneZ(6));
+  box(14*DISPLAY_SCALE,wallH,.2*DISPLAY_SCALE,wallMat,sceneX(3.446),.23+wallH/2,sceneZ(-6));
+  box(.2*DISPLAY_SCALE,wallH,12*DISPLAY_SCALE,wallMat,sceneX(-3.554),.23+wallH/2,sceneZ(0));
+  box(.2*DISPLAY_SCALE,wallH,12*DISPLAY_SCALE,wallMat,sceneX(10.446),.23+wallH/2,sceneZ(0));
+  const addObstacle = (x,y,w,d,h,material=obstacleMat,yaw=0) => {
+    const item=box(w*DISPLAY_SCALE,h*DISPLAY_SCALE,d*DISPLAY_SCALE,material,
+      sceneX(x),.23+h*DISPLAY_SCALE/2,sceneZ(y));
+    item.rotation.y=-yaw;
+    return item;
+  };
+  addObstacle(2.646,0,1.0,1.2,.9);
+  addObstacle(5.246,2.6,1.2,1.0,.9);
+  addObstacle(7.446,-.9,1.0,1.4,.9);
+  addObstacle(4.846,-3.0,1.4,1.0,.9);
+  addObstacle(3.996,1.15,.9,.9,1.1,obstacleAccent);
+  addObstacle(6.596,1.0,1.8,.55,.84,obstacleMat,.28);
+  addObstacle(8.196,-3.0,.65,.65,1.3,obstacleAccent);
 
   // Mobile robot base: machined chassis, bumper, four drive wheels and hubs.
   const rover = new THREE.Group(); scene.add(rover); rover.position.set(-.8,.23,-1.0);
+  rover.scale.setScalar(DISPLAY_SCALE);
   box(2.55,.48,1.65,navy,0,.42,0,rover);
   box(2.35,.12,1.48,bodyBlue,0,.69,0,rover);
   box(2.28,.13,1.43,mat(0x17364f,.8,.25),0,.79,0,rover);
@@ -285,7 +318,9 @@ try {
       return;
     }
     const coordinates = [];
-    const scale = LIVE_ODOMETRY.display_scale || .45;
+    // The rover group already applies DISPLAY_SCALE to its children.
+    // Keep LaserScan coordinates in metres here to avoid double-scaling.
+    const scale = 1.0;
     for (const point of scan.points) {
       if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite)) continue;
       coordinates.push(point[0] * scale, .015, point[1] * scale);
@@ -473,7 +508,24 @@ def _render_live_scene_fragment():
         "explanation": lidar.get("explanation", lidar.get("error", "No current LiDAR scan.")),
     }
 
-    _render_scene_snapshot(snapshot)
+    mapping = collect_live_mapping()
+    map_history_key = "robofix_live_map_trajectory_v1"
+    map_history = list(st.session_state.get(map_history_key, []))
+    robot_map_pose = mapping.get("robot") if isinstance(mapping, dict) else None
+    if isinstance(robot_map_pose, dict):
+        point = [float(robot_map_pose["x"]), float(robot_map_pose["y"])]
+        if not map_history or (abs(point[0] - map_history[-1][0]) + abs(point[1] - map_history[-1][1])) >= 0.025:
+            map_history.append(point)
+        map_history = map_history[-500:]
+        st.session_state[map_history_key] = map_history
+
+    scene_col, map_col = st.columns([1.12, 1.0], gap="medium")
+    with scene_col:
+        st.markdown("#### 3D Gazebo digital twin")
+        _render_scene_snapshot(snapshot)
+    with map_col:
+        st.markdown("#### Live perception & mapping")
+        render_mapping_display(mapping, map_history)
 
 
 def render_robofix_scene():

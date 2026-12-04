@@ -8,6 +8,7 @@ import rclpy
 from geometry_msgs.msg import Twist
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
+from velocity_safety import clamp_nav2_command
 
 
 class GuardedVelocityRelay(Node):
@@ -27,13 +28,14 @@ class GuardedVelocityRelay(Node):
         self.create_timer(self.watchdog_period, self.watchdog)
         self.get_logger().info(
             "Guarded relay active: /cmd_vel -> /model/vehicle_blue/cmd_vel "
-            "(linear x 0..0.12 m/s, angular z +/-0.25 rad/s, 0.5 s watchdog)"
+            "(linear x -0.02..0.12 m/s, angular z +/-0.25 rad/s, 0.5 s watchdog)"
         )
 
     def on_command(self, message: Twist) -> None:
         output = Twist()
-        output.linear.x = max(0.0, min(0.12, float(message.linear.x)))
-        output.angular.z = max(-0.25, min(0.25, float(message.angular.z)))
+        output.linear.x, output.angular.z = clamp_nav2_command(
+            message.linear.x, message.angular.z
+        )
         self.last_output = output
         self.last_command_time = time.monotonic()
         self.publisher.publish(output)

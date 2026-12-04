@@ -1,95 +1,92 @@
 # RoboFix Edge 2.0: SLAM Toolbox + Nav2 deployment
 
-This deployment adds LiDAR mapping and map-based navigation to the existing single-blue-robot Gazebo Fortress simulation. It keeps the existing `autofleet-desktop` simulator and RoboFix Streamlit dashboard; it does not spawn another robot.
+This deployment adds LiDAR mapping and map-based navigation to the existing single-blue-robot Gazebo Fortress simulation. It retains the existing simulator and Streamlit dashboard and does not spawn another robot.
 
-## Architecture
+## Architecture and geometry
 
-- Simulator: `autofleet-desktop` (ROS 2 Humble, Gazebo Fortress, `ros_gz_bridge`, Fast DDS).
-- SLAM sidecar: `husarion/slam-toolbox:humble`.
-- Nav2 sidecar: `husarion/navigation2:humble`.
-- The autonomy sidecars use Cyclone DDS and share the simulator's current network namespace. The startup script recreates both sidecars after each launch so they cannot remain attached to a stale namespace following a simulator restart.
-- A geometry-based LiDAR self-filter removes only scan endpoints inside the actual chassis-and-wheel envelope. It publishes `/model/vehicle_blue/scan_filtered`.
-- SLAM Toolbox consumes the filtered scan and publishes an occupancy grid on `/map` plus the `map -> vehicle_blue/odom` transform.
-- Nav2 global and rolling local costmaps consume the filtered scan. The NavFn planner and Regulated Pure Pursuit controller retain obstacle marking, ray clearing and collision checking.
-- Nav2 controller output passes through the velocity smoother and a guarded relay to `/model/vehicle_blue/cmd_vel`.
-- The relay clamps forward speed to 0.12 m/s, angular speed to +/-0.25 rad/s, blocks reverse commands and publishes zero after 0.5 seconds without a command.
-- Nav2's built-in lifecycle auto-start is disabled. `bringup_nav2.py` configures and activates the seven managed nodes in a deterministic sequence, then `wait_nav2_active.py` verifies every node.
-- The Docker healthcheck uses a single in-process ROS 2 probe for controller/planner lifecycle state and the filtered LiDAR publisher; it does not spawn repeated ROS CLI subprocesses.
-
-The Humble images are ARM64-compatible. Husarion documents these images for a ROS 2 Humble SLAM + Nav2 container setup:
-https://husarion.com/software/docker/examples/
+- ROS 2 Humble and Gazebo Fortress run in autofleet-desktop. SLAM and Nav2 run in ARM64-compatible sidecar containers.
+- Gazebo odometry represents the model origin. The odometry TF broadcaster publishes separate vehicle_blue/chassis and vehicle_blue/drive_axle child frames.
+- Chassis origin relative to model: (-0.151427, 0, 0.175) m.
+- Differential-drive axle relative to model: (0.554283, 0, -0.025) m.
+- Chassis-to-drive-axle transform: (0.705710, 0, -0.200) m.
+- Drive wheels are axle-aligned cylinders, radius 0.30 m and width 0.12 m; the rear caster remains spherical. Wheel inertias match solid cylinders.
+- LiDAR relative to chassis: (0.801427, 0, 0.275) m.
+- The geometry-based self-filter publishes /model/vehicle_blue/scan_filtered.
+- SLAM Toolbox and Nav2 use vehicle_blue/drive_axle as their base frame. Chassis and LiDAR remain separate TF frames.
+- Costmap footprint relative to the drive axle: x=[-1.711, 0.300] m and y=[-0.685, 0.685] m, with 0.03 m padding.
+- NavFn and Regulated Pure Pursuit retain obstacle marking, ray clearing and collision checking.
+- The guarded velocity relay caps forward speed at 0.12 m/s, angular speed at +/-0.25 rad/s, blocks reverse commands and publishes zero after 0.5 seconds without a command.
+- Default behavior trees fail fast; they do not invoke blind spin, automatic costmap clearing or repeated recovery loops.
 
 ## Start
 
-Make sure the existing single-robot Gazebo simulator is running. From the RoboFix repository root:
-
-```bash
-chmod +x deployment/physical_ai/scripts/*.sh
+~~~bash
+./simulation/start_single_robot.sh
 ./deployment/physical_ai/scripts/start_autonomy.sh
-```
+~~~
 
-The script checks the simulator topics, starts the self-filter and SLAM, waits for the first `/map` publisher, starts Nav2 with lifecycle auto-start disabled, and then invokes `bringup_nav2.py`. It waits for all seven lifecycle nodes to become active. It sends no navigation goal.
-
-If `autofleet-desktop` is stopped and restarted, run this start script again. It removes and recreates only `robofix-slam` and `robofix-nav2`, attaching them to the simulator's current network namespace. It leaves the simulator and dashboard alone.
+The simulator startup verifies live clock, odometry, LiDAR and command endpoints. The autonomy startup checks live inputs as the same ubuntu user as the bridge, starts the self-filter and SLAM, waits for the map, then activates all seven Nav2 lifecycle nodes. It sends no navigation goal.
 
 ## Verify
 
-```bash
+~~~bash
 ./deployment/physical_ai/scripts/verify_autonomy.sh
-```
+~~~
 
-The verifier checks the self-filter, SLAM map, seven Nav2 lifecycle states, scan and odometry inputs, TF, both costmaps, action servers, velocity relay and Gazebo command topic.
+This checks the self-filter, map, lifecycle nodes, sensors, the complete map/odometry/drive-axle/chassis/LiDAR TF chain, costmaps, navigation actions, relay, Gazebo command topic and stationary footprint clearance.
 
-## Repeatable Nav2 goal benchmark
+## Forward-goal benchmark
 
-```bash
-docker exec robofix-nav2 bash -lc 'source /opt/ros/humble/setup.bash && python3 /config/benchmark_nav2_goal.py --distance 0.20 --timeout 60'
-```
+~~~bash
+docker exec robofix-nav2 bash -lc 'source /opt/ros/humble/setup.bash && python3 /config/benchmark_nav2_goal.py --distance 0.35 --timeout 15 --max-position-overshoot 0.12 --max-yaw-deviation 0.35 --csv /maps/nav2_goal_trials.csv'
+~~~
 
-The benchmark reads the live `map -> vehicle_blue/chassis` transform and the controller's configured `goal_checker.xy_goal_tolerance`. It creates a short same-heading forward goal, waits for the Nav2 action result, then measures achieved displacement and final position/yaw error in the map frame. The goal distance is clamped to 0.10–0.35 m. The CSV records the tolerance used for every trial, so results from different controller settings are not mixed silently.
+Post-correction 4 December results:
 
-### Strict 0.05 m tolerance baseline
+| Requested | Result | Displacement | Position error | Yaw error | Elapsed |
+|---:|---|---:|---:|---:|---:|
+| 0.20 m | SUCCEEDED | 0.1581 m | 0.0419 m | 0.0000 rad | 4.082 s |
+| 0.35 m | SUCCEEDED | 0.3088 m | 0.0413 m | 0.0037 rad | 7.762 s |
+| 0.35 m | SUCCEEDED | 0.3082 m | 0.0434 m | 0.0398 rad | 7.176 s |
 
-Four repeated 0.20 m same-heading forward goals were run on 3 December 2026 with the controller XY goal tolerance set to 0.05 m. All four returned `SUCCEEDED`:
+The configured XY goal tolerance is 0.05 m. Older failures/cancellations remain in data/maps/nav2_goal_trials.csv as an audit trail.
 
-| Trial | Requested | Achieved displacement | Final position error | Final yaw error | Elapsed |
-|---:|---:|---:|---:|---:|---:|
-| 1 | 0.20 m | 0.1581 m | 0.0419 m | 0.0000 rad | 4.080 s |
-| 2 | 0.20 m | 0.1580 m | 0.0420 m | 0.0000 rad | 4.281 s |
-| 3 | 0.20 m | 0.1581 m | 0.0419 m | 0.0000 rad | 4.264 s |
-| 4 | 0.20 m | 0.1581 m | 0.0419 m | 0.0000 rad | 4.276 s |
-| **Mean** | **0.20 m** | **0.1581 m** | **0.0419 m** | **0.0000 rad** | **4.225 s** |
+## Pose-goal and waypoint benchmark
 
-These are short straight-line simulation trials, not a long-route success-rate or obstacle-avoidance benchmark. Five earlier records in the CSV used a looser 0.15 m goal tolerance and are retained for traceability, but are not included in this strict baseline.
+~~~bash
+docker exec robofix-nav2 bash -lc 'source /opt/ros/humble/setup.bash && python3 /config/benchmark_nav2_pose.py --dy 0.75 --yaw-deg 90 --max-displacement 0.95 --timeout 25 --csv /maps/nav2_pose_trials.csv'
+~~~
 
-A later 0.35 m extension attempt returned `ABORTED`. Its recorded final position error was 0.9824 m, achieved displacement was 1.2877 m, and yaw error was 2.5254 rad. The controller log showed repeated collision-check and recovery warnings. This failed run is retained in the CSV but excluded from the strict baseline; longer-goal motion needs further investigation.
-
-The script appends all trials to `data/maps/nav2_goal_trials.csv`, including the live configured tolerance and achieved displacement.
+Seven bounded trials succeeded: one lateral turn and six northbound waypoints. Position errors were 0.0418–0.0438 m; yaw errors were 0.0076–0.1453 rad. See data/maps/nav2_pose_trials.csv.
 
 ## Save a map
 
-SLAM maps the surroundings observed from the robot's current position and movement. Saved files are labelled partial because the arena has not yet been fully explored. Save the current occupancy grid with:
-
-```bash
+~~~bash
 ./deployment/physical_ai/scripts/save_map.sh robofix_exploration
-```
+~~~
 
-Map files and trial CSVs are stored in `data/maps/`. The checked-in map artifacts are partial simulation maps, not a complete ground-truth arena map.
+Latest saved map: data/maps/robofix_arena_explored_20261204.pgm and .yaml. It is 269 × 239 cells at 0.05 m resolution; 49,818 of 64,291 cells were known (77.5%). It is a partial map, not a complete ground-truth arena map.
+
+## Tests
+
+~~~bash
+PYTHONPATH=. .venv/bin/python -m pytest -q tests --import-mode=importlib
+~~~
+
+Latest result: **97 passed**.
 
 ## Stop
 
-```bash
+~~~bash
 ./deployment/physical_ai/scripts/stop_autonomy.sh
-```
+~~~
 
-Only the two autonomy sidecars are stopped. The Gazebo simulator and dashboard are left untouched.
+Only the autonomy sidecars are stopped; the simulator and dashboard remain running.
 
-## Robot-specific tuning and limitations
+## Remaining validation
 
-- The active Gazebo model has a 2.01 m chassis length and about 1.85 m total width across the wheel envelope. Nav2 uses a matching rectangular footprint with 0.03 m padding.
-- The controller XY goal tolerance is 0.05 m. Regulated Pure Pursuit desired forward speed is capped at 0.12 m/s. Automatic reversing is disabled.
-- Recovery actions exposed are spin and wait. The default behavior trees were copied with their `BackUp` recovery leaf removed.
-- SLAM uses a 0.05 m grid resolution and loop-closing configuration; loop-closure performance has not been independently benchmarked.
-- The current occupancy maps cover only the observed local area. Full-arena exploration, longer multi-obstacle routes, robust recovery behaviour and systematic obstacle-avoidance benchmarks remain outstanding.
-
-This configuration is simulation-only, not a safety certification. Do not connect it to physical hardware.
+- Full-arena mapping and ground-truth map-quality scoring.
+- Systematic navigation around all arena obstacles and in multiple directions.
+- Long-route success rate, path length, clearance and recovery benchmarks.
+- Fresh end-to-end screen recording of the current runtime.
+- Physical hardware has not been tested; this is simulation-only, not a safety certification.

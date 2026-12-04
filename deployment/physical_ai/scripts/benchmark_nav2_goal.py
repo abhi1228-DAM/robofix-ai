@@ -30,7 +30,7 @@ class Nav2GoalBenchmark(Node):
 
     def map_pose(self):
         transform = self.tf_buffer.lookup_transform(
-            "map", "vehicle_blue/chassis", Time()
+            "map", "vehicle_blue/drive_axle", Time()
         )
         p = transform.transform.translation
         q = transform.transform.rotation
@@ -59,7 +59,7 @@ def append_trial(path: Path, row: dict[str, object]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     exists = path.exists()
     with path.open("a", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(row.keys()))
+        writer = csv.DictWriter(handle, fieldnames=list(row.keys()), lineterminator="\n")
         if not exists:
             writer.writeheader()
         writer.writerow(row)
@@ -68,7 +68,9 @@ def append_trial(path: Path, row: dict[str, object]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--distance", type=float, default=0.20)
-    parser.add_argument("--timeout", type=float, default=60.0)
+    parser.add_argument("--timeout", type=float, default=30.0)
+    parser.add_argument("--max-position-overshoot", type=float, default=0.15)
+    parser.add_argument("--max-yaw-deviation", type=float, default=0.50)
     parser.add_argument(
         "--csv",
         default=os.environ.get("ROBOFIX_TRIALS_CSV", "/maps/nav2_goal_trials.csv"),
@@ -91,7 +93,7 @@ def main() -> int:
             except Exception:
                 rclpy.spin_once(node, timeout_sec=0.1)
         else:
-            raise RuntimeError("Could not obtain map -> vehicle_blue/chassis transform")
+            raise RuntimeError("Could not obtain map -> vehicle_blue/drive_axle transform")
 
         xy_tolerance = node.goal_tolerance()
         goal_x = start_x + distance * math.cos(start_yaw)
@@ -116,12 +118,34 @@ def main() -> int:
             raise RuntimeError("Nav2 rejected the forward-goal test")
 
         result_future = goal_handle.get_result_async()
-        rclpy.spin_until_future_complete(
-            node, result_future, timeout_sec=max(1.0, args.timeout)
-        )
-        if not result_future.done():
+        run_deadline = time.monotonic() + max(1.0, args.timeout)
+        safety_cancel_reason = ""
+        while not result_future.done() and time.monotonic() < run_deadline:
+            rclpy.spin_once(node, timeout_sec=0.05)
+            try:
+                live_x, live_y, live_yaw = node.map_pose()
+            except Exception:
+                continue
+            live_displacement = math.hypot(live_x - start_x, live_y - start_y)
+            live_yaw_error = abs(
+                (live_yaw - start_yaw + math.pi) % (2.0 * math.pi) - math.pi
+            )
+            if live_displacement > distance + max(0.05, args.max_position_overshoot):
+                safety_cancel_reason = "OVERSHOOT"
+                break
+            if live_yaw_error > max(0.10, args.max_yaw_deviation):
+                safety_cancel_reason = "YAW_DEVIATION"
+                break
+
+        if safety_cancel_reason:
             cancel_future = goal_handle.cancel_goal_async()
             rclpy.spin_until_future_complete(node, cancel_future, timeout_sec=5.0)
+            rclpy.spin_until_future_complete(node, result_future, timeout_sec=5.0)
+            status = f"SAFETY_CANCELLED_{safety_cancel_reason}"
+        elif not result_future.done():
+            cancel_future = goal_handle.cancel_goal_async()
+            rclpy.spin_until_future_complete(node, cancel_future, timeout_sec=5.0)
+            rclpy.spin_until_future_complete(node, result_future, timeout_sec=5.0)
             status = "TIMEOUT"
         else:
             result = result_future.result()
