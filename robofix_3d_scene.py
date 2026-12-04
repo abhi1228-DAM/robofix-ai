@@ -291,71 +291,49 @@ try {
     sphere(.105,perimeterBeaconMat,sceneX(x),.62,sceneZ(y),scene);
   }
 
-  // Mobile robot base: machined chassis, bumper, four drive wheels and hubs.
-
-  const rover = new THREE.Group(); scene.add(rover); rover.position.set(-.8,.23,-1.0);
+  // Digital-twin robot geometry follows the single-robot Gazebo SDF:
+  // one rectangular chassis, two differential-drive wheels, one rear caster,
+  // and the real front-mounted 2D LiDAR. No gripper/manipulator is implied.
+  const rover = new THREE.Group(); scene.add(rover);
+  rover.position.set(-.8,.23,-1.0);
   rover.scale.setScalar(DISPLAY_SCALE);
-  box(2.55,.48,1.65,navy,0,.42,0,rover);
-  box(2.35,.12,1.48,bodyBlue,0,.69,0,rover);
-  box(2.28,.13,1.43,mat(0x17364f,.8,.25),0,.79,0,rover);
-  box(2.62,.16,1.73,mat(0x0a1724,.35,.5),0,.34,0,rover);
-  // Front/rear bumpers and trim.
-  box(.10,.18,1.48,silver,1.30,.40,0,rover);
-  box(.10,.18,1.48,silver,-1.30,.40,0,rover);
-  for (const z of [-.91,.91]) {
-    for (const x of [-.87,.87]) {
-      const wheel = cyl(.30,.30,.17,rubber,x,.32,z,rover,40);
-      wheel.rotation.z=Math.PI/2;
-      const hub = cyl(.15,.15,.18,silver,x,.32,z,rover,32); hub.rotation.z=Math.PI/2;
-      const hub2 = cyl(.075,.075,.19,bodyBlue,x,.32,z,rover,24); hub2.rotation.z=Math.PI/2;
-      for(let i=0;i<10;i++){
-        const a=i*Math.PI/5;
-        const stud=sphere(.018,cyanMat,x+Math.cos(a)*.105,.32+Math.sin(a)*.105,z+(z>0?.095:-.095),rover);
-      }
+
+  const chassisShell=mat(0x123c63,.72,.30,0x03182c);
+  const chassisTop=mat(0x1c6b9c,.68,.27,0x062b48);
+  const edgeTrim=mat(0x8db4c9,.78,.25);
+  const bumperMat=mat(0x0b1724,.42,.48);
+  const wheelHub=mat(0x6d91a9,.82,.25);
+  const chassis=box(2.01142,.568726,1.0,chassisShell,-.151427,.175,0,rover);
+  box(1.72,.075,.78,chassisTop,-.12,.485,0,rover);
+  box(1.85,.035,.86,bumperMat,-.151,.51,0,rover);
+  // Front and rear impact rails.
+  box(.10,.17,1.08,edgeTrim,.86,.12,0,rover);
+  box(.10,.17,1.08,edgeTrim,-1.16,.12,0,rover);
+  box(.045,.075,.72,cyanMat,.92,.18,0,rover);
+  // Two drive wheels at the SDF wheel-link locations (not four decorative wheels).
+  for (const z of [-.625029,.625029]) {
+    const wheel=cyl(.30,.30,.12,rubber,.554283,.075,z,rover,48);
+    const hub=cyl(.135,.135,.125,wheelHub,.554283,.075,z,rover,36);
+    const hubInset=cyl(.065,.065,.13,chassisTop,.554283,.075,z,rover,28);
+    for(let i=0;i<8;i++){
+      const angle=i*Math.PI/4;
+      const stud=sphere(.016,cyanMat,.554283+Math.cos(angle)*.105,.075+Math.sin(angle)*.105,z+(z>0?.064:-.064),rover);
     }
   }
-  // Sensor deck, LiDAR drum, RGB-D camera and status strips.
-  box(.78,.12,.62,silver,-.25,.91,-.08,rover);
-  cyl(.27,.30,.14,dark,-.18,1.04,-.08,rover,48);
-  const lidar = cyl(.235,.235,.09,cyanMat,-.18,1.15,-.08,rover,48);
-  const lidarTop = cyl(.20,.20,.035,navy,-.18,1.22,-.08,rover,48);
-  const lidarRing = new THREE.Mesh(new THREE.TorusGeometry(.23,.014,8,56),cyanMat); lidarRing.rotation.x=Math.PI/2; lidarRing.position.set(-.18,1.17,-.08); rover.add(lidarRing);
-  box(.32,.16,.15,dark,1.12,.87,.0,rover);
-  const lens = sphere(.065,cyanMat,1.29,.89,.04,rover);
-  for(const z of [-.58,.58]){
-    const strip=box(.025,.035,.35,cyanMat,1.27,.53,z,rover);
-  }
+  // Rear passive caster, matching the SDF's spherical caster link.
+  sphere(.20,rubber,-.957138,.0,0,rover);
+  // Low-profile LiDAR deck; sensor location corresponds to vehicle_blue/lidar_link.
+  box(.72,.075,.56,edgeTrim,.30,.50,0,rover);
+  cyl(.275,.275,.10,bumperMat,.65,.565,0,rover,48);
+  cyl(.235,.235,.105,cyanMat,.65,.64,0,rover,48);
+  cyl(.19,.19,.032,chassisShell,.65,.71,0,rover,48);
+  const lidarRing = new THREE.Mesh(new THREE.TorusGeometry(.23,.012,8,56),cyanMat);
+  lidarRing.rotation.x=Math.PI/2; lidarRing.position.set(.65,.66,0); rover.add(lidarRing);
+  // A short status mast is visual-only; all range points below remain real LaserScan data.
+  cyl(.035,.045,.22,chassisShell,-.68,.62,0,rover,24);
+  sphere(.065,cyanMat,-.68,.75,0,rover);
 
-  // Six-axis industrial manipulator mounted on the mobile base.
-  const armBase = new THREE.Group(); armBase.position.set(.35,.91,.10); rover.add(armBase);
-  cyl(.43,.48,.18,dark,0,.07,0,armBase,48);
-  cyl(.32,.34,.18,silver,0,.22,0,armBase,48);
-  const shoulder = new THREE.Group(); shoulder.position.set(0,.30,0); armBase.add(shoulder);
-  sphere(.28,bodyBlue,0,0,0,shoulder);
-  cyl(.19,.19,.46,navy,0,.14,0,shoulder,40).rotation.z=-.42;
-  const upper = box(.30,.91,.34,bodyBlue,0,.57,0,shoulder);
-  upper.rotation.z=-.42;
-  const upperPanel=box(.13,.64,.355,silver,-.015,.58,.0,shoulder); upperPanel.rotation.z=-.42;
-  const elbow = new THREE.Group(); elbow.position.set(.36,1.00,0); shoulder.add(elbow);
-  sphere(.24,navy,0,0,0,elbow);
-  cyl(.21,.21,.20,silver,0,0,.02,elbow,40);
-  const forearm=box(.24,.78,.26,navy,.10,.40,0,elbow); forearm.rotation.z=-.24;
-  const forearmPanel=box(.13,.55,.275,bodyBlue,.09,.42,.0,elbow); forearmPanel.rotation.z=-.24;
-  const wrist = new THREE.Group(); wrist.position.set(.22,.79,0); elbow.add(wrist);
-  sphere(.16,silver,0,0,0,wrist);
-  const tool = box(.18,.24,.22,dark,.04,.14,0,wrist); tool.rotation.z=.18;
-  // Two-finger gripper.
-  const fingerL=box(.055,.25,.07,silver,.12,.30,.09,wrist); fingerL.rotation.z=-.12;
-  const fingerR=box(.055,.25,.07,silver,.12,.30,-.09,wrist); fingerR.rotation.z=-.12;
-  const tipL=box(.07,.06,.08,cyanMat,.13,.43,.09,wrist);
-  const tipR=box(.07,.06,.08,cyanMat,.13,.43,-.09,wrist);
-
-  // Workpiece station: a small component on the inspection pad.
-  const work = new THREE.Group(); work.position.set(1.78,.34,-.92); scene.add(work);
-  box(.88,.12,.78,mat(0x25394c,.78,.28),0,0,0,work);
-  box(.46,.25,.42,mat(0x9baebd,.82,.22),0,.18,0,work);
-  cyl(.10,.10,.08,cyanMat,0,.36,0,work,32);
-  for(const x of [-.37,.37]) for(const z of [-.30,.30]) cyl(.035,.035,.05,silver,x,.085,z,work,16);
+  // Transparent diagnostic hologram panels.
 
   // Transparent diagnostic hologram panels.
   function panelTexture(title, rows, accent='#51c7ff'){
@@ -395,7 +373,7 @@ try {
 
   // Live scan returns are rendered from sensor_msgs/LaserScan, never a scripted sweep.
   const scanGroup = new THREE.Group();
-  scanGroup.position.set(.80, 1.18, 0.0);
+  scanGroup.position.set(.65, .72, 0.0);
   rover.add(scanGroup);
   const scanGeometry = new THREE.BufferGeometry();
   const scanMaterial = new THREE.PointsMaterial({color:0x43ddff,size:.045,transparent:true,opacity:.92,depthWrite:false});
