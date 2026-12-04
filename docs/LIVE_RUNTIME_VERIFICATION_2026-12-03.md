@@ -92,3 +92,10 @@ Saved map preview: [`docs/images/robofix-slam-map.png`](images/robofix-slam-map.
 - Systematic obstacle-avoidance and recovery success rates.
 - A trained adaptive or learning controller.
 - Physical robot performance or hardware safety.
+
+
+## Follow-up verification — 4 December 2026
+
+A repeat 0.20 m goal returned `SUCCEEDED` (0.1578 m measured displacement, 0.0422 m final position error, 4.073 s). A subsequent 0.35 m goal returned `ABORTED` after 40.618 s and recorded 1.5565 m displacement with 2.7341 rad yaw error. The second failure is documented in [NAV2_FAILURE_INVESTIGATION_2026-12-04.md](NAV2_FAILURE_INVESTIGATION_2026-12-04.md). A zero-velocity command was published and the next odometry sample reported zero linear and angular velocity.
+
+The autonomy verifier now additionally checks the live `map -> vehicle_blue/odom -> vehicle_blue/chassis` transform chain and fresh odometry via `verify_tf_chain.py`. The full verifier completed successfully after this change. This does not resolve the longer-goal controller failure.

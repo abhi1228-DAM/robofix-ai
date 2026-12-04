@@ -25,7 +25,7 @@ RoboFix gathers ROS 2 and Gazebo evidence through deterministic Python diagnosti
 - [ ] Record a new 90–120 second demo using the current build.
 - [ ] Show live ROS 2 resource discovery and fresh odometry/LiDAR telemetry.
 - [ ] Show the actual partial SLAM map and explain that it covers only the observed area.
-- [ ] Show Nav2 lifecycle readiness and, if the simulation is in a known-safe state, one short 0.20 m goal result.
+- [ ] Show Nav2 lifecycle readiness and, if the simulation is in a known-safe state, one short 0.20 m goal result. Do not demonstrate a 0.35 m goal until its failure is fixed.
 - [ ] Do not hide the recorded 0.35 m aborted attempt if discussing benchmark results; explain the longer route is not yet validated.
 - [ ] Show the Incident Center's evidence and human-review workflow.
 - [ ] Upload the new video to a shareable host and test the link from a logged-out browser.
@@ -44,8 +44,8 @@ RoboFix gathers ROS 2 and Gazebo evidence through deterministic Python diagnosti
 - Seven managed Nav2 lifecycle nodes active in the verified session.
 - Local and global costmap topics publishing.
 - NavigateToPose and NavigateThroughPoses action servers available.
-- Four 0.20 m short forward goals returned `SUCCEEDED` at a 0.05 m XY tolerance in simulation.
-- A separate 0.35 m goal attempt returned `ABORTED`; this limitation remains documented.
+- Five 0.20 m short forward goals returned `SUCCEEDED` at a 0.05 m XY tolerance in simulation; a new 0.20 m repeat also succeeded (0.1578 m measured displacement, 0.0422 m final error).
+- Two separate 0.35 m goal attempts returned `ABORTED`. The 4 December repeat measured 1.5565 m displacement and 2.7341 rad yaw error during the failed recovery sequence. See [the investigation report](NAV2_FAILURE_INVESTIGATION_2026-12-04.md); do not claim longer navigation is reliable.
 - Local Ollama explanation, evidence-based Incident Center and human review.
 - 79 automated tests passed in the recorded local run.
 

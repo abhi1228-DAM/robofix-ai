@@ -28,6 +28,7 @@ echo "=== Sensor and TF inputs ==="
 docker exec robofix-nav2 bash -lc 'source /opt/ros/humble/setup.bash && ros2 topic info /model/vehicle_blue/scan_filtered'
 docker exec robofix-nav2 bash -lc 'source /opt/ros/humble/setup.bash && ros2 topic info /tf'
 docker exec robofix-nav2 bash -lc 'source /opt/ros/humble/setup.bash && ros2 topic info /model/vehicle_blue/odometry'
+docker exec robofix-nav2 bash -lc 'source /opt/ros/humble/setup.bash && python3 /config/verify_tf_chain.py'
 
 echo
 echo "=== Costmaps ==="

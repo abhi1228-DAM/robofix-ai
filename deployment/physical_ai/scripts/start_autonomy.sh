@@ -122,6 +122,7 @@ docker run -d \
   --volume "$SCRIPT_DIR/benchmark_nav2_goal.py:/config/benchmark_nav2_goal.py:ro" \
   --volume "$SCRIPT_DIR/bringup_nav2.py:/config/bringup_nav2.py:ro" \
   --volume "$SCRIPT_DIR/nav2_healthcheck.py:/config/nav2_healthcheck.py:ro" \
+  --volume "$SCRIPT_DIR/verify_tf_chain.py:/config/verify_tf_chain.py:ro" \
   --volume "$MAP_DIR:/maps" \
   --entrypoint bash \
   husarion/navigation2:humble \

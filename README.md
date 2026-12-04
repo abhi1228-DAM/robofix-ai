@@ -264,8 +264,9 @@ flowchart TD
 
 - This is a simulation-only research prototype. No physical robot has been tested or authorized by this project.
 - The saved occupancy maps are partial; full-arena exploration and map-quality benchmarking remain outstanding.
-- Only short forward Nav2 goals have been successful in the strict recorded baseline; the separate longer test aborted.
+- Five short 0.20 m Nav2 goals succeeded in the recorded trials. Two separate 0.35 m goals aborted; the second reproduced an excessive displacement/rotation during the recovery sequence. The exact RPP collision-prediction cause remains unresolved.
 - Systematic multi-obstacle routes, repeatable recovery tests and robust obstacle-avoidance benchmarking remain to be done.
+- The 0.35 m Nav2 failure reproduced on 4 December 2026; see [the investigation report](docs/NAV2_FAILURE_INVESTIGATION_2026-12-04.md). The autonomy verifier now checks the complete map-to-base TF chain, not merely the presence of `/tf`.
 - The project does not contain a trained adaptive controller or demonstrate human-like robot learning.
 - AI explanations are not proof of root cause and do not represent completed repairs.
 - The velocity relay settings are simulation configuration, not a physical-hardware safety certification.
