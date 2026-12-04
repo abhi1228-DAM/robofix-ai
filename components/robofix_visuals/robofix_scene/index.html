@@ -113,19 +113,41 @@ try {
   const DISPLAY_SCALE = 0.45;
   const sceneX = x => -.8 + x * DISPLAY_SCALE;
   const sceneZ = y => -1.0 + y * DISPLAY_SCALE;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40,40), mat(0x081321,.25,.88));
+  // Asphalt surface: a small procedural texture avoids external image assets.
+  // The decorative grid is deliberately faint so painted safety markings read clearly.
+  const asphaltCanvas = document.createElement('canvas');
+  asphaltCanvas.width=256; asphaltCanvas.height=256;
+  const asphaltCtx=asphaltCanvas.getContext('2d');
+  asphaltCtx.fillStyle='#263442'; asphaltCtx.fillRect(0,0,256,256);
+  let noiseSeed=271828;
+  for(let i=0;i<7200;i++){
+    noiseSeed=(noiseSeed*1664525+1013904223)>>>0;
+    const px=noiseSeed&255;
+    noiseSeed=(noiseSeed*1664525+1013904223)>>>0;
+    const py=noiseSeed&255;
+    const alpha=.025+((noiseSeed>>>8)&31)/1000;
+    asphaltCtx.fillStyle=(noiseSeed&1)?'rgba(220,235,245,'+alpha+')':'rgba(0,0,0,'+alpha+')';
+    asphaltCtx.fillRect(px,py,1+(noiseSeed%2),1);
+  }
+  const asphaltTexture=new THREE.CanvasTexture(asphaltCanvas);
+  asphaltTexture.wrapS=asphaltTexture.wrapT=THREE.RepeatWrapping;
+  asphaltTexture.repeat.set(18,18);
+  asphaltTexture.colorSpace=THREE.SRGBColorSpace;
+  const floorMat=new THREE.MeshStandardMaterial({color:0x9caebe,map:asphaltTexture,metalness:.04,roughness:.96});
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40,40), floorMat);
   floor.rotation.x=-Math.PI/2; floor.position.y=-.03; floor.receiveShadow=true; scene.add(floor);
-  const grid = new THREE.GridHelper(30,60,0x1a5278,0x102a43); grid.position.y=-.012; scene.add(grid);
-  const arenaMat = mat(0x1b2a3b,.78,.34);
-  const arenaTop = mat(0x0a1b2d,.55,.42);
-  box(6.42,.22,5.52,arenaMat,sceneX(3.446),.08,sceneZ(0));
-  box(6.30,.035,5.40,arenaTop,sceneX(3.446),.205,sceneZ(0));
+  const grid = new THREE.GridHelper(30,60,0x17435e,0x10263a); grid.position.y=-.012; scene.add(grid);
+  const arenaMat = mat(0x263c50,.7,.48);
+  const arenaTexture=asphaltTexture.clone(); arenaTexture.repeat.set(7,6); arenaTexture.needsUpdate=true;
+  const arenaTop = new THREE.MeshStandardMaterial({color:0x9aabba,map:arenaTexture,metalness:.08,roughness:.94});
+  // Match the 14 m x 12 m SDF arena exactly: x=[-3,11], y=[-4,8].
+  box(6.42,.22,5.52,arenaMat,sceneX(4),.08,sceneZ(2));
+  box(6.30,.035,5.40,arenaTop,sceneX(4),.205,sceneZ(2));
   const edgeMat = new THREE.MeshStandardMaterial({color:0x137fb4,emissive:0x07517d,emissiveIntensity:1.2,metalness:.6,roughness:.25});
-  for (const y of [-6,6]) box(6.18,.022,.025,edgeMat,sceneX(3.446),.23,sceneZ(y));
-  for (const x of [-3.554,10.446]) box(.025,.022,5.25,edgeMat,sceneX(x),.23,sceneZ(0));
+  for (const y of [-4,8]) box(6.18,.022,.025,edgeMat,sceneX(4),.23,sceneZ(y));
+  for (const x of [-3,11]) box(.025,.022,5.25,edgeMat,sceneX(x),.23,sceneZ(2));
 
-  // Static arena walls and the seven Gazebo obstacle models. Positions and
-  // dimensions are transformed from the same world geometry as the SDF.
+  // Static arena walls and obstacles are aligned to the exact Gazebo SDF world coordinates.
   const wallMat = mat(0x344d64,.72,.42);
   const obstacleMat = mat(0x8c4d36,.48,.43,0x321006);
   const obstacleAccent = mat(0xd18a42,.55,.34,0x4a2105);
@@ -140,15 +162,79 @@ try {
     item.rotation.y=-yaw;
     return item;
   };
-  addObstacle(2.646,0,1.0,1.2,.9);
-  addObstacle(5.246,2.6,1.2,1.0,.9);
-  addObstacle(7.446,-.9,1.0,1.4,.9);
-  addObstacle(4.846,-3.0,1.4,1.0,.9);
-  addObstacle(3.996,1.15,.9,.9,1.1,obstacleAccent);
-  addObstacle(6.596,1.0,1.8,.55,.84,obstacleMat,.28);
-  addObstacle(8.196,-3.0,.65,.65,1.3,obstacleAccent);
+  addObstacle(8.75,-1.0,.65,.65,1.3,obstacleAccent);
+
+  // GTA-inspired industrial test-facility dressing. Every item below is visual-only:
+  // it does not add collision geometry, sensor returns, or navigation obstacles.
+  const paintWhite = new THREE.MeshStandardMaterial({color:0xd5e1e9,roughness:.88,metalness:.02});
+  const paintYellow = new THREE.MeshStandardMaterial({color:0xf2b64b,roughness:.88,metalness:.02,emissive:0x5a2d00,emissiveIntensity:.12});
+  const paintCyan = new THREE.MeshStandardMaterial({color:0x37bce9,roughness:.72,metalness:.12,emissive:0x073c5b,emissiveIntensity:.2});
+  function floorLine(x1,y1,x2,y2,width,material){
+    const dx=x2-x1, dy=y2-y1, length=Math.hypot(dx,dy);
+    const stripe=box(length*DISPLAY_SCALE,.009,width*DISPLAY_SCALE,material,
+      sceneX((x1+x2)/2),.232,sceneZ((y1+y2)/2));
+    stripe.rotation.y=-Math.atan2(dy,dx);
+    return stripe;
+  }
+  // Perimeter safety lines and a broken centre guide line.
+  floorLine(-2.55,-3.62,10.55,-3.62,.075,paintCyan);
+  floorLine(-2.55,7.62,10.55,7.62,.075,paintCyan);
+  floorLine(-2.55,-3.62,-2.55,7.62,.075,paintCyan);
+  floorLine(10.55,-3.62,10.55,7.62,.075,paintCyan);
+  for(let x=-1.8;x<10.1;x+=1.22) floorLine(x,-2.55,x+.62,-2.55,.055,paintYellow);
+
+  // Loading bay 01 and its striped keep-clear approach zone.
+  floorLine(7.55,4.05,10.12,4.05,.07,paintWhite);
+  floorLine(7.55,4.05,7.55,7.18,.07,paintWhite);
+  floorLine(10.12,4.05,10.12,7.18,.07,paintWhite);
+  for(let x=7.72;x<=9.92;x+=.31) floorLine(x,4.35,x,5.72,.075,paintYellow);
+  // Pedestrian crossing near the inspection side of the facility.
+  for(let x=.20;x<=1.55;x+=.22) floorLine(x,4.35,x,5.32,.105,paintWhite);
+
+  // North-wall roller doors and a backlit facility sign.
+  const doorMat=mat(0x122b42,.72,.38);
+  const doorRib=mat(0x52718b,.65,.42);
+  function rollerDoor(worldX){
+    box(1.72*DISPLAY_SCALE,.76*DISPLAY_SCALE,.035,doorMat,
+      sceneX(worldX),.42,sceneZ(7.78));
+    for(let i=0;i<7;i++){
+      box(1.64*DISPLAY_SCALE,.012,.018,doorRib,
+        sceneX(worldX),.255+i*.046,sceneZ(7.755));
+    }
+    box(1.82*DISPLAY_SCALE,.035,.055,edgeMat,
+      sceneX(worldX),.79,sceneZ(7.75));
+    box(.045,.82*DISPLAY_SCALE,.055,silver,
+      sceneX(worldX-1.0),.42,sceneZ(7.75));
+    box(.045,.82*DISPLAY_SCALE,.055,silver,
+      sceneX(worldX+1.0),.42,sceneZ(7.75));
+  }
+  rollerDoor(-.65); rollerDoor(4.0); rollerDoor(8.25);
+  const signCanvas=document.createElement('canvas');
+  signCanvas.width=768; signCanvas.height=160;
+  const signCtx=signCanvas.getContext('2d');
+  signCtx.fillStyle='#06192b'; signCtx.fillRect(0,0,768,160);
+  signCtx.strokeStyle='#36b9f2'; signCtx.lineWidth=7; signCtx.strokeRect(5,5,758,150);
+  signCtx.fillStyle='#50c8ff'; signCtx.font='bold 42px Arial'; signCtx.fillText('ROBOFIX  /  AUTONOMY TEST FACILITY',28,68);
+  signCtx.fillStyle='#c3d8e8'; signCtx.font='bold 23px Arial'; signCtx.fillText('ROS 2  •  SLAM  •  NAV2  •  HUMAN-SUPERVISED ROBOTICS',30,113);
+  const signTexture=new THREE.CanvasTexture(signCanvas);
+  signTexture.colorSpace=THREE.SRGBColorSpace;
+  const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(2.55,.53),
+    new THREE.MeshBasicMaterial({map:signTexture,side:THREE.DoubleSide}));
+  signMesh.position.set(sceneX(4),.69,sceneZ(7.73)); scene.add(signMesh);
+
+  // Wall ribs and corner beacons add depth without changing the physical world.
+  const wallRibMat=mat(0x58738b,.78,.34);
+  for(const x of [-2.4,-1.2,0,1.2,2.4,3.6,4.8,6,7.2,8.4,9.6,10.4]){
+    box(.035,.46,.035,wallRibMat,sceneX(x),.47,sceneZ(7.88));
+  }
+  const perimeterBeaconMat = new THREE.MeshStandardMaterial({color:0x42caff,emissive:0x087db9,emissiveIntensity:1.8});
+  for(const [x,y] of [[-2.45,-3.3],[10.35,-3.3],[-2.45,7.25],[10.35,7.25]]){
+    cyl(.045,.06,.58,dark,sceneX(x),.29,sceneZ(y),scene,20);
+    sphere(.105,perimeterBeaconMat,sceneX(x),.62,sceneZ(y),scene);
+  }
 
   // Mobile robot base: machined chassis, bumper, four drive wheels and hubs.
+
   const rover = new THREE.Group(); scene.add(rover); rover.position.set(-.8,.23,-1.0);
   rover.scale.setScalar(DISPLAY_SCALE);
   box(2.55,.48,1.65,navy,0,.42,0,rover);

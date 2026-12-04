@@ -23,6 +23,8 @@ Built for **Homingo Hack Days 2026**.
 | Project visual | What it shows |
 |---|---|
 | ![Fresh live dashboard capture](docs/images/robofix-dashboard-persistent-render-check-2026-12-04.png) | Current dashboard with stable 3D and SLAM components after the renderer fix on 4 December 2026 |
+| ![Updated industrial test-facility digital twin](docs/images/robofix-visual-upgrade-dashboard-2026-12-04.png) | Fresh browser capture of the upgraded 3D scene: asphalt-style surface, facility signage, loading bay and painted safety markings |
+| ![Updated Gazebo industrial arena](docs/images/robofix-gazebo-visual-upgrade-2026-12-04.png) | Fresh Gazebo VNC capture showing the SDF visual-only arena markings and updated facility presentation |
 | ![Dashboard hero capture](docs/images/robofix-live-dashboard-hero-2026-12-04.png) | Running Streamlit dashboard, captured on 4 December 2026 |
 | ![Latest partial SLAM occupancy grid](docs/images/robofix-frontier-edgeaware-partial-2026-12-04.png) | Actual saved 279 × 240 occupancy grid from the latest frontier-exploration attempt |
 | ![Earlier runtime status](docs/images/robofix-edge-2-runtime-status.jpg) | Historical runtime evidence from an earlier simulation session |
@@ -42,6 +44,7 @@ Built for **Homingo Hack Days 2026**.
 - **Current source branch:** https://github.com/abhi1228-DAM/robofix-edge-2.0/tree/feature/physical-ai-integration
 - **Physical AI integration report:** [docs/PHYSICAL_AI_VERIFICATION_2026-12-04.md](docs/PHYSICAL_AI_VERIFICATION_2026-12-04.md)
 - **Dashboard renderer stability fix:** [docs/DASHBOARD_RENDERER_FIX_2026-12-04.md](docs/DASHBOARD_RENDERER_FIX_2026-12-04.md)
+- **Industrial visual environment upgrade:** [docs/VISUAL_ENVIRONMENT_UPGRADE_2026-12-04.md](docs/VISUAL_ENVIRONMENT_UPGRADE_2026-12-04.md)
 - **Gazebo GUI visibility fix:** [docs/GAZEBO_GUI_FIX_2026-12-04.md](docs/GAZEBO_GUI_FIX_2026-12-04.md)
 - **Gazebo GUI helper:** [deployment/physical_ai/scripts/start_gazebo_gui.sh](deployment/physical_ai/scripts/start_gazebo_gui.sh)
 - **Gazebo VNC desktop:** open `http://127.0.0.1:6080/` on the Mac running Docker

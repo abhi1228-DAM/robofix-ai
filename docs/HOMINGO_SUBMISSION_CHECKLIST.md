@@ -11,6 +11,9 @@
 - Current working branch: https://github.com/abhi1228-DAM/robofix-edge-2.0/tree/feature/physical-ai-integration
 - Voice-over demo: [media/robofix-edge-2-voiceover-demo-2026-12-04.mp4](../media/robofix-edge-2-voiceover-demo-2026-12-04.mp4)
 - PowerPoint: [presentations/Robofix-Edge-2-Homing-2026-12-04.pptx](../presentations/Robofix-Edge-2-Homing-2026-12-04.pptx)
+- Updated dashboard visual: [robofix-visual-upgrade-dashboard-2026-12-04.png](images/robofix-visual-upgrade-dashboard-2026-12-04.png)
+- Updated Gazebo visual: [robofix-gazebo-visual-upgrade-2026-12-04.png](images/robofix-gazebo-visual-upgrade-2026-12-04.png)
+- Visual-upgrade verification: [VISUAL_ENVIRONMENT_UPGRADE_2026-12-04.md](VISUAL_ENVIRONMENT_UPGRADE_2026-12-04.md)
 - Exploration trial report: [EXPLORATION_TRIAL_2026-12-04.md](EXPLORATION_TRIAL_2026-12-04.md)
 - Local dashboard: http://127.0.0.1:8765 (not a public website).
 
