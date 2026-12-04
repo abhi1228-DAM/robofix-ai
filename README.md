@@ -42,6 +42,9 @@ Built for **Homingo Hack Days 2026**.
 - **Current source branch:** https://github.com/abhi1228-DAM/robofix-edge-2.0/tree/feature/physical-ai-integration
 - **Physical AI integration report:** [docs/PHYSICAL_AI_VERIFICATION_2026-12-04.md](docs/PHYSICAL_AI_VERIFICATION_2026-12-04.md)
 - **Dashboard renderer stability fix:** [docs/DASHBOARD_RENDERER_FIX_2026-12-04.md](docs/DASHBOARD_RENDERER_FIX_2026-12-04.md)
+- **Gazebo GUI visibility fix:** [docs/GAZEBO_GUI_FIX_2026-12-04.md](docs/GAZEBO_GUI_FIX_2026-12-04.md)
+- **Gazebo GUI helper:** [deployment/physical_ai/scripts/start_gazebo_gui.sh](deployment/physical_ai/scripts/start_gazebo_gui.sh)
+- **Gazebo VNC desktop:** open `http://127.0.0.1:6080/` on the Mac running Docker
 - **Live robot motion recheck:** [docs/DASHBOARD_MOTION_RECHECK_2026-12-04.md](docs/DASHBOARD_MOTION_RECHECK_2026-12-04.md)
 - **Live verification evidence:** [docs/LIVE_RUNTIME_VERIFICATION_2026-12-03.md](docs/LIVE_RUNTIME_VERIFICATION_2026-12-03.md)
 - **SLAM + Nav2 deployment guide:** [deployment/physical_ai/README.md](deployment/physical_ai/README.md)

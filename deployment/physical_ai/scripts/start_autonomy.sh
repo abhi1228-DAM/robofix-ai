@@ -36,6 +36,12 @@ if ! docker exec --user ubuntu "$SIM_CONTAINER" bash -lc 'source /opt/ros/humble
   exit 1
 fi
 
+# Start the separate Gazebo GUI client when the VNC desktop is available.
+# Set START_GAZEBO_GUI=0 for a deliberately headless run.
+if [[ "${START_GAZEBO_GUI:-1}" == "1" ]]; then
+  "$SCRIPT_DIR/start_gazebo_gui.sh"
+fi
+
 # Replace only the autonomy sidecars created by this deployment.
 docker rm -f robofix-nav2 robofix-slam >/dev/null 2>&1 || true
 

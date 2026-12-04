@@ -25,7 +25,7 @@ This deployment adds LiDAR mapping and map-based navigation to the existing sing
 ./deployment/physical_ai/scripts/start_autonomy.sh
 ~~~
 
-The simulator startup verifies live clock, odometry, LiDAR and command endpoints. The autonomy startup checks live inputs as the same ubuntu user as the bridge, starts the self-filter and SLAM, waits for the map, then activates all seven Nav2 lifecycle nodes. It sends no navigation goal.
+The simulator startup verifies live clock, odometry, LiDAR and command endpoints. The autonomy startup starts the separate Gazebo GUI client on the VNC display (unless `START_GAZEBO_GUI=0` is set), checks live inputs as the same ubuntu user as the bridge, starts the self-filter and SLAM, waits for the map, then activates all seven Nav2 lifecycle nodes. It sends no navigation goal. Open the Gazebo desktop at `http://127.0.0.1:6080/` on the Mac running Docker. The GUI helper avoids duplicate clients and prevents the MATE screensaver from covering the simulator.
 
 ## Verify
 
@@ -73,7 +73,7 @@ Latest saved map: data/maps/robofix_arena_explored_20261204.pgm and .yaml. It is
 PYTHONPATH=. .venv/bin/python -m pytest -q tests --import-mode=importlib
 ~~~
 
-Latest result: **97 passed**.
+Latest result: **112 passed**.
 
 ## Stop
 
