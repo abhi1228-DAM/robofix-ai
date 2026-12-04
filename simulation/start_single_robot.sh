@@ -24,7 +24,7 @@ fi
 
 if [[ ! -d "$AUTOFLEET_PACKAGE" ]]; then
   echo "Missing integrated AutoFleet navigation package: $AUTOFLEET_PACKAGE" >&2
-  echo "Keep the AutoFleet-Edge repository beside RoboFix AI and retry." >&2
+  echo "Keep the AutoFleet-Edge repository beside RoboFix Edge 2.0 and retry." >&2
   exit 1
 fi
 

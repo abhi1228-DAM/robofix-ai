@@ -1,14 +1,14 @@
-# Homingo Hack Days 2026 — RoboFix AI submission checklist
+# Homingo Hack Days 2026 — RoboFix Edge 2.0 submission checklist
 
 **Submission window:** 4–6 December 2026; closes 6 December 2026 at 11:59 PM IST.
 **Required by the participant dashboard:** public GitHub repository and a short demo video. A live website and pitch deck are optional.
 
 ## Submission links
 
-- Project: RoboFix AI — human-supervised robotics diagnostics and simulation navigation research.
+- Project: RoboFix Edge 2.0 — human-supervised robotics diagnostics and simulation navigation research.
 - Track: Agents (use the track already selected in the participant dashboard).
-- Public repository: https://github.com/abhi1228-DAM/robofix-ai
-- Current default branch: https://github.com/abhi1228-DAM/robofix-ai/tree/main
+- Public repository: https://github.com/abhi1228-DAM/robofix-edge-2.0
+- Current default branch: https://github.com/abhi1228-DAM/robofix-edge-2.0/tree/main
 - Companion AutoFleet-Edge repository: https://github.com/abhi1228-DAM/autofleet-edge/tree/feature/physical-ai-integration
 - Live dashboard: local only at http://127.0.0.1:8765; it is not a public deployment link.
 

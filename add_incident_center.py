@@ -68,7 +68,7 @@ with incident_tab:
     )
 
     incident_prompt = """
-You are RoboFix AI, an evidence-based robotics incident investigator.
+You are RoboFix Edge 2.0, an evidence-based robotics incident investigator.
 
 Analyze only the supplied incident evidence.
 

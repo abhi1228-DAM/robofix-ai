@@ -96,7 +96,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050d19;col
     <div class="module"><b>ROS 2 / ODOMETRY</b><span id="connection-detail">Sampling position, quaternion and twist</span></div>
     <div class="module"><b>LIVE LiDAR / 2D SCAN</b><span id="perception-state">Waiting for the current 360-ray LaserScan</span></div>
   </div>
-    <div id="fallback">The 3D scene couldn't load. Check that this browser can reach the Three.js CDN, then refresh RoboFix AI.</div>
+    <div id="fallback">The 3D scene couldn't load. Check that this browser can reach the Three.js CDN, then refresh RoboFix Edge 2.0.</div>
   <div id="bottom">
     <div class="note">LIVE ODOMETRY DIGITAL TWIN<br>One blue robot · measured pose, heading and trajectory</div>
     <div class="hint">DRAG TO ROTATE &nbsp;·&nbsp; SCROLL TO ZOOM</div>

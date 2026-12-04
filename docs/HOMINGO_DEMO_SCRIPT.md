@@ -1,4 +1,4 @@
-# RoboFix AI — current Homingo demo recording plan
+# RoboFix Edge 2.0 — current Homingo demo recording plan
 
 **Target length:** 90–120 seconds.
 **Purpose:** demonstrate the updated single-robot system, including verified SLAM Toolbox and Nav2 runtime features.
@@ -30,7 +30,7 @@
 
 ## Suggested narration
 
-“RoboFix AI is a human-supervised robotics diagnostics platform. It monitors ROS 2 resources, odometry and real simulated LiDAR data, and visualizes the single robot in a live 3D view. SLAM Toolbox builds a partial occupancy map from filtered LiDAR. Nav2 is running with active lifecycle nodes, costmaps and navigation actions. Four short forward-goal trials succeeded in simulation, while a longer test aborted, so we are still improving and benchmarking the navigation stack. The Incident Center uses local AI to explain collected evidence, but the operator remains in control. No physical robot or autonomous self-repair is claimed.”
+“RoboFix Edge 2.0 is a human-supervised robotics diagnostics platform. It monitors ROS 2 resources, odometry and real simulated LiDAR data, and visualizes the single robot in a live 3D view. SLAM Toolbox builds a partial occupancy map from filtered LiDAR. Nav2 is running with active lifecycle nodes, costmaps and navigation actions. Four short forward-goal trials succeeded in simulation, while a longer test aborted, so we are still improving and benchmarking the navigation stack. The Incident Center uses local AI to explain collected evidence, but the operator remains in control. No physical robot or autonomous self-repair is claimed.”
 
 ## Existing video attachments
 

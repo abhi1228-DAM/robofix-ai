@@ -1,4 +1,4 @@
-"""Evidence-based telemetry frequency analysis for RoboFix AI."""
+"""Evidence-based telemetry frequency analysis for RoboFix Edge 2.0."""
 
 import math
 import re

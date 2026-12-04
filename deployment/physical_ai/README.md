@@ -1,4 +1,4 @@
-# RoboFix AI: SLAM Toolbox + Nav2 deployment
+# RoboFix Edge 2.0: SLAM Toolbox + Nav2 deployment
 
 This deployment adds LiDAR mapping and map-based navigation to the existing single-blue-robot Gazebo Fortress simulation. It keeps the existing `autofleet-desktop` simulator and RoboFix Streamlit dashboard; it does not spawn another robot.
 

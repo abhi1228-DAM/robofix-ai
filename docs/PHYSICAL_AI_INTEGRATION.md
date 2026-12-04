@@ -1,4 +1,4 @@
-# RoboFix AI × AutoFleet-Edge: Physical AI integration
+# RoboFix Edge 2.0 × AutoFleet-Edge: Physical AI integration
 
 **Verification date:** 3 December 2026
 **Environment:** Apple Silicon Mac, Docker, ROS 2 Humble, Gazebo Fortress
@@ -30,7 +30,7 @@ These are historical measurements from that validation sample, not guaranteed va
 Keep the repositories side by side:
 
 - `~/autofleet-edge`
-- `~/robofix-ai`
+- `~/robofix-edge-2.0`
 
 From the RoboFix root:
 

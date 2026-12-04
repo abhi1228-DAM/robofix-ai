@@ -1,10 +1,32 @@
-# RoboFix AI
+# RoboFix Edge 2.0
 
 **Human-supervised robotics diagnostics and simulation navigation research platform**
 
-RoboFix AI combines a ROS 2 diagnostics dashboard, Gazebo sensor telemetry, a live single-robot 3D digital twin, evidence-based incident analysis, and a simulation-only SLAM Toolbox + Nav2 deployment.
+RoboFix Edge 2.0 combines a ROS 2 diagnostics dashboard, Gazebo sensor telemetry, a live single-robot 3D digital twin, evidence-based incident analysis, and a simulation-only SLAM Toolbox + Nav2 deployment.
 
 Built for **Homingo Hack Days 2026**.
+
+![RoboFix Edge 2.0 project cover](docs/images/robofix-edge-2-cover.jpg)
+
+> **One robot. One evidence-driven dashboard. A simulation-first autonomy stack.**
+
+## Watch the project highlight
+
+[![Watch RoboFix Edge 2.0 — 26-second visual highlight](docs/images/robofix-edge-2-cover.jpg)](media/robofix-edge-2-highlight.mp4)
+
+[▶ Open the 26-second RoboFix Edge 2.0 highlight reel](media/robofix-edge-2-highlight.mp4)
+
+*This is a curated visual highlight assembled from an earlier dashboard preview, the saved SLAM map and verified runtime/test results. It is not a fresh end-to-end screen recording. A current live walkthrough is still to be recorded.*
+
+## Project showcase
+
+| Project visual | What it shows |
+|---|---|
+| ![Dashboard preview](docs/images/robofix-edge-2-dashboard-preview.jpg) | Earlier dashboard UI preview; not the latest live LiDAR/SLAM runtime |
+| ![SLAM occupancy map](docs/images/robofix-slam-map.png) | Actual saved partial occupancy grid from SLAM Toolbox |
+| ![Runtime status](docs/images/robofix-edge-2-runtime-status.jpg) | Verified runtime components from the 3 December simulation session |
+| ![Nav2 trial results](docs/images/robofix-edge-2-nav2-trials.jpg) | Recorded short-goal successes and the longer aborted test |
+
 
 ![Python](https://img.shields.io/badge/Python-3.x-blue)
 ![ROS 2](https://img.shields.io/badge/ROS%202-Humble-22314E)
@@ -15,14 +37,16 @@ Built for **Homingo Hack Days 2026**.
 
 ## Project links
 
-- **Repository:** https://github.com/abhi1228-DAM/robofix-ai
-- **Current source branch:** https://github.com/abhi1228-DAM/robofix-ai/tree/main
+- **Repository:** https://github.com/abhi1228-DAM/robofix-edge-2.0
+- **Current source branch:** https://github.com/abhi1228-DAM/robofix-edge-2.0/tree/main
 - **Physical AI integration report:** [docs/PHYSICAL_AI_INTEGRATION.md](docs/PHYSICAL_AI_INTEGRATION.md)
 - **Live verification evidence:** [docs/LIVE_RUNTIME_VERIFICATION_2026-12-03.md](docs/LIVE_RUNTIME_VERIFICATION_2026-12-03.md)
 - **SLAM + Nav2 deployment guide:** [deployment/physical_ai/README.md](deployment/physical_ai/README.md)
 - **Companion AutoFleet-Edge project:** https://github.com/abhi1228-DAM/autofleet-edge/tree/feature/physical-ai-integration
 - **Homingo demo recording guide:** [docs/HOMINGO_DEMO_SCRIPT.md](docs/HOMINGO_DEMO_SCRIPT.md)
 - **Homingo submission checklist:** [docs/HOMINGO_SUBMISSION_CHECKLIST.md](docs/HOMINGO_SUBMISSION_CHECKLIST.md)
+- **LinkedIn launch post draft:** [docs/LINKEDIN_LAUNCH_POST.md](docs/LINKEDIN_LAUNCH_POST.md)
+- **26-second project highlight:** [media/robofix-edge-2-highlight.mp4](media/robofix-edge-2-highlight.mp4)
 - **LinkedIn project post:** https://lnkd.in/p/djr2E7E6
 
 The Streamlit dashboard is a local application, not a public website. When it is running on the Mac, open [http://127.0.0.1:8765](http://127.0.0.1:8765). This address is not accessible to judges on the public internet.
@@ -137,7 +161,7 @@ Full verification details: [LIVE_RUNTIME_VERIFICATION_2026-12-03.md](docs/LIVE_R
 
 Keep both repositories next to each other in your home directory:
 
-- `~/robofix-ai`
+- `~/robofix-edge-2.0`
 - `~/autofleet-edge`
 
 From the RoboFix repository root:
