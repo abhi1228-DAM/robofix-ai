@@ -425,12 +425,16 @@ class FrontierExplorer(Node):
             poses,
             grid.info.width, grid.info.height, grid.info.resolution,
             grid.info.origin.position.x, grid.info.origin.position.y, grid.data,
-            lethal_threshold=100,
+            # Reject the inscribed/high-inflation band as well as hard lethal
+            # cells. DWB can have zero valid trajectories when the physical
+            # footprint is pressed into this band, even though the global path
+            # contains no cost-100 cell.
+            lethal_threshold=90,
         )
         if not clear:
             return False, (
-                f"global full-footprint path intersects hard lethal cell "
-                f"(max sampled cost {max_cost})"
+                f"global full-footprint path enters inflated safety band "
+                f"(cost >= 90; max sampled cost {max_cost})"
             )
         return True, (
             f"Global full-footprint path verified: {len(poses)} poses; "
@@ -458,11 +462,14 @@ class FrontierExplorer(Node):
             [(point.x, point.y, yaw)],
             grid.info.width, grid.info.height, grid.info.resolution,
             grid.info.origin.position.x, grid.info.origin.position.y, grid.data,
-            lethal_threshold=100,
+            # Treat the high-inflation / inscribed band as a no-go zone for
+            # the full chassis. This prevents DWB from receiving goals when
+            # the current footprint is already too close to an obstacle.
+            lethal_threshold=90,
         )
         if not clear:
-            return False, f"actual footprint intersects hard lethal local cell (max {max_cost})"
-        return True, f"actual footprint clear of hard lethal cells (max {max_cost})"
+            return False, f"actual footprint intersects inflated safety band (cost >= 90; max {max_cost})"
+        return True, f"actual footprint clear of inflated safety band (max {max_cost})"
 
     def send_frontier(self, target, index):
         goal = NavigateToPose.Goal()

@@ -52,6 +52,7 @@ Built for **Homingo Hack Days 2026**.
 - **Homingo voice-over demo script:** [docs/HOMINGO_DEMO_SCRIPT.md](docs/HOMINGO_DEMO_SCRIPT.md)
 - **Homingo submission checklist:** [docs/HOMINGO_SUBMISSION_CHECKLIST.md](docs/HOMINGO_SUBMISSION_CHECKLIST.md)
 - **Latest exploration trial report:** [docs/EXPLORATION_TRIAL_2026-12-04.md](docs/EXPLORATION_TRIAL_2026-12-04.md)
+- **Supervised live Gazebo exploration run:** [docs/AUTONOMOUS_EXPLORATION_RUN_2026-12-04.md](docs/AUTONOMOUS_EXPLORATION_RUN_2026-12-04.md)
 - **PowerPoint presentation:** [presentations/Robofix-Edge-2-Homing-2026-12-04.pptx](presentations/Robofix-Edge-2-Homing-2026-12-04.pptx)
 - **Narrated demo video:** [media/robofix-edge-2-voiceover-demo-2026-12-04.mp4](media/robofix-edge-2-voiceover-demo-2026-12-04.mp4)
 - **LinkedIn launch post draft:** [docs/LINKEDIN_LAUNCH_POST.md](docs/LINKEDIN_LAUNCH_POST.md)
