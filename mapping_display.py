@@ -1,6 +1,11 @@
 """Compact live SLAM map and perception monitor for RoboFix Edge 2.0."""
-import json
-from streamlit.components.v1 import html
+from pathlib import Path
+import streamlit.components.v1 as components
+
+_MAP_COMPONENT = components.declare_component(
+    "robofix_persistent_slam_map",
+    path=str(Path(__file__).parent / "components" / "robofix_visuals" / "robofix_map"),
+)
 
 MAP_HTML = r"""<!doctype html>
 <html><head><meta charset="utf-8"><style>
@@ -32,7 +37,7 @@ canvas{width:100%;height:100%;display:block}
  <div id="legend"><span><i class="dot" style="background:#182b3b"></i>Unknown</span><span><i class="dot" style="background:#c8d9df"></i>Free</span><span><i class="dot" style="background:#27b9ef"></i>Occupied</span><span><i class="dot" style="background:#e6a94c"></i>Robot</span><span><i class="dot" style="background:#65f0dc"></i>Live scan</span><span><i class="dot" style="background:#f0a6ff"></i>Frontiers</span><span><i class="dot" style="background:#8dff83"></i>Active target</span></div>
 </div>
 <script>
-const DATA = __DATA__;
+let DATA = {};
 const canvas=document.getElementById('map'),ctx=canvas.getContext('2d');
 function draw(){
  const W=canvas.width,H=canvas.height;
@@ -86,6 +91,8 @@ function draw(){
  }
  ctx.strokeStyle='#31516a';ctx.lineWidth=1;ctx.strokeRect(left,top,mapW,mapH);
 }
+function updateRoboFixMap(snapshot){
+  DATA = snapshot || {};
 const map=DATA.map,robot=DATA.robot,scan=DATA.scan;
 const status=document.getElementById('status');
 status.textContent=DATA.status==='LIVE'&&map?'SLAM MAP LIVE':(DATA.status||'UNAVAILABLE').replaceAll('_',' ');
@@ -100,11 +107,17 @@ if(scan)activity+=' LiDAR: '+scan.valid_count+' valid returns'+(scan.nearest_m==
 if(DATA.tf)activity+=' TF map→drive axle: '+(DATA.tf.map_to_drive_axle?'VERIFIED':'WAITING')+' · chassis→LiDAR: '+(DATA.tf.chassis_to_lidar?'VERIFIED':'WAITING')+'.';
 document.getElementById('activity').textContent=activity;
 draw();
+}
+window.updateRoboFixMap = updateRoboFixMap;
 </script></body></html>"""
 
 
 def render_mapping_display(snapshot: dict, trajectory: list | None = None):
+    """Update the persistent map canvas without replacing its iframe."""
     payload = dict(snapshot or {})
     payload["trajectory"] = trajectory or []
-    data = json.dumps(payload, separators=(",", ":"), allow_nan=False)
-    html(MAP_HTML.replace("__DATA__", data), height=590, scrolling=False)
+    _MAP_COMPONENT(
+        snapshot=payload,
+        key="robofix_persistent_slam_map_v1",
+        default=None,
+    )

@@ -1,10 +1,13 @@
-import json
-from live_odometry import collect_live_odometry
-from live_lidar import collect_live_lidar
+from pathlib import Path
+import streamlit as st
+import streamlit.components.v1 as components
 from live_mapping import collect_live_mapping
 from mapping_display import render_mapping_display
-from streamlit.components.v1 import html
-import streamlit as st
+
+_SCENE_COMPONENT = components.declare_component(
+    "robofix_persistent_3d_scene",
+    path=str(Path(__file__).parent / "components" / "robofix_visuals" / "robofix_scene"),
+)
 
 
 DASHBOARD_CSS = r"""
@@ -127,7 +130,7 @@ try {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.22;
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 1.0, 0);
@@ -136,11 +139,11 @@ try {
   controls.minDistance = 5.2;
   controls.maxDistance = 15;
   controls.maxPolarAngle = Math.PI * .48;
-  controls.autoRotate = true;
-  controls.autoRotateSpeed = .38;
+  // Keep the camera stable between telemetry updates. The user can still orbit manually.
+  controls.autoRotate = false;
 
-  scene.add(new THREE.HemisphereLight(0xa8d8ff, 0x101b2c, 2.0));
-  const key = new THREE.DirectionalLight(0xd6edff, 3.1);
+  scene.add(new THREE.HemisphereLight(0xa8d8ff, 0x101b2c, 2.2));
+  const key = new THREE.DirectionalLight(0xd6edff, 3.3);
   key.position.set(5, 9, 6); key.castShadow = true;
   key.shadow.mapSize.set(2048,2048); scene.add(key);
   const blue = new THREE.PointLight(0x168fff, 33, 13); blue.position.set(-4,3,2); scene.add(blue);
@@ -400,10 +403,23 @@ try {
 
   // ROBOFIX_TRAJECTORY_V3: draw the path from measured odometry history.
   const trajectoryLines = {};
+  const trajectoryMarkers = {};
   function drawMeasuredTrajectory(key, color, laneZ){
+    if (trajectoryLines[key]) {
+      scene.remove(trajectoryLines[key]);
+      trajectoryLines[key].geometry.dispose();
+      trajectoryLines[key].material.dispose();
+      delete trajectoryLines[key];
+    }
+    if (trajectoryMarkers[key]) {
+      scene.remove(trajectoryMarkers[key]);
+      trajectoryMarkers[key].geometry.dispose();
+      trajectoryMarkers[key].material.dispose();
+      delete trajectoryMarkers[key];
+    }
     const samples = (LIVE_ODOMETRY.trajectories || {})[key] || [];
     if (samples.length < 2) return;
-    const scale = LIVE_ODOMETRY.display_scale || 2.0;
+    const scale = LIVE_ODOMETRY.display_scale || DISPLAY_SCALE;
     const points = samples.map(([x,y]) => new THREE.Vector3(-.8 + x*scale, .245, laneZ + y*scale));
     const geometry = new THREE.BufferGeometry().setFromPoints(points);
     const material = new THREE.LineBasicMaterial({color, transparent:true, opacity:.82});
@@ -416,8 +432,17 @@ try {
     );
     marker.position.copy(points[points.length - 1]);
     scene.add(marker);
+    trajectoryMarkers[key] = marker;
   }
-  drawMeasuredTrajectory('blue', 0x39baff, -1.0);
+
+  // Streamlit sends new ROS snapshots to this same iframe. Keep the renderer,
+  // camera, controls, materials and robot instance alive between updates.
+  window.updateRoboFixSnapshot = function(snapshot){
+    LIVE_ODOMETRY = snapshot || {};
+    updateLiveLidar(LIVE_ODOMETRY.lidar || {});
+    drawMeasuredTrajectory('blue', 0x39baff, -1.0);
+  };
+  window.updateRoboFixSnapshot(LIVE_ODOMETRY);
 
   function animate(){
     requestAnimationFrame(animate);
@@ -443,75 +468,117 @@ try {
 
 
 def _render_scene_snapshot(snapshot):
-    payload = json.dumps(snapshot, separators=(",", ":"), allow_nan=False)
-    anchor = "const THREE = await import('three');"
-    if SCENE_HTML.count(anchor) != 1:
-        st.error("3D scene integration error: JavaScript data anchor is missing.")
-        return
-    scene_html = SCENE_HTML.replace(
-        anchor,
-        "const LIVE_ODOMETRY = " + payload + ";\n  " + anchor,
-        1,
+    # The custom component keeps one WebGL context alive. New telemetry arrives
+    # as component arguments and updates the existing scene instead of reloading
+    # the HTML iframe (which used to reset the rover, camera and lighting every 2s).
+    _SCENE_COMPONENT(
+        snapshot=snapshot,
+        key="robofix_persistent_3d_scene_v1",
+        default=None,
     )
-    html(scene_html, height=590, scrolling=False)
 
 
 @st.fragment(run_every="2s")
 def _render_live_scene_fragment():
-    """Poll the single blue robot odometry topic without blocking the rest of the app."""
-    snapshot = collect_live_odometry()
-    for vehicle in ("blue",):
-        current = snapshot.get(vehicle, {"status": "UNAVAILABLE"})
-        session_key = f"robofix_last_{vehicle}_odometry"
-        if current.get("status") == "LIVE":
-            st.session_state[session_key] = current
-        else:
-            previous = st.session_state.get(session_key)
-            if previous:
-                stale = dict(previous)
-                stale["status"] = "STALE"
-                stale["error"] = current.get("error", "Latest sample unavailable.")
-                snapshot[vehicle] = stale
-            else:
-                snapshot[vehicle] = current
-    # ROBOFIX_TRAJECTORY_V3: retain measured local odometry positions for the 3D path.
-    snapshot["trajectories"] = {}
-    for vehicle in ("blue",):
-        state = snapshot.get(vehicle, {})
-        history_key = f"robofix_{vehicle}_trajectory_v3"
-        history = list(st.session_state.get(history_key, []))
-        if state.get("status") == "LIVE":
-            x_value = state.get("position_x_m")
-            y_value = state.get("position_y_m")
-            if isinstance(x_value, (int, float)) and isinstance(y_value, (int, float)):
-                point = [float(x_value), float(y_value)]
-                if not history or (abs(point[0] - history[-1][0]) + abs(point[1] - history[-1][1])) >= 0.002:
-                    history.append(point)
-                history = history[-240:]
-                st.session_state[history_key] = history
-        snapshot["trajectories"][vehicle] = history
+    """Poll one coherent ROS snapshot and update persistent visual components."""
+    mapping = collect_live_mapping()
+    snapshot = dict(mapping) if isinstance(mapping, dict) else {
+        "status": "UNAVAILABLE", "error": "The live ROS snapshot is unavailable."
+    }
 
-    lidar = collect_live_lidar()
+    # The same ROS snapshot already contains odometry, so do not spawn an
+    # additional `ros2 topic echo` subprocess just for the 3D robot.
+    odom = snapshot.get("odom")
+    snapshot_fresh = snapshot.get("status") == "LIVE"
+    odometry_key = "robofix_last_blue_odometry"
+    if snapshot_fresh and isinstance(odom, dict) and all(
+        isinstance(odom.get(field), (int, float))
+        for field in ("x", "y", "yaw", "linear", "angular")
+    ):
+        linear = float(odom["linear"])
+        angular = float(odom["angular"])
+        threshold = 0.02
+        if abs(linear) < threshold and abs(angular) < threshold:
+            motion_state = "STATIONARY"
+            explanation = "Measured forward and angular velocities are both close to zero."
+        elif abs(angular) >= threshold and abs(linear) < threshold:
+            motion_state = "TURNING"
+            explanation = "Measured angular velocity indicates rotation with little forward motion."
+        elif abs(angular) >= threshold:
+            motion_state = "MOVING_AND_TURNING"
+            explanation = "Measured forward and angular velocities indicate translation and rotation."
+        else:
+            motion_state = "MOVING"
+            explanation = "Measured forward velocity indicates translation; angular velocity is small."
+        blue_state = {
+            "status": "LIVE",
+            "position_x_m": float(odom["x"]),
+            "position_y_m": float(odom["y"]),
+            "yaw_rad": float(odom["yaw"]),
+            "linear_x_mps": linear,
+            "angular_z_radps": angular,
+            "motion_state": motion_state,
+            "motion_explanation": explanation,
+            "classification_threshold": threshold,
+        }
+        st.session_state[odometry_key] = blue_state
+    else:
+        previous = st.session_state.get(odometry_key)
+        if previous:
+            blue_state = dict(previous)
+            blue_state["status"] = "STALE"
+            blue_state["error"] = "Latest coherent ROS snapshot did not include fresh odometry."
+        else:
+            blue_state = {"status": "UNAVAILABLE", "error": snapshot.get("error", "No odometry sample received.")}
+    snapshot["blue"] = blue_state
+    snapshot["display_scale"] = 0.45
+
+    # LiDAR is taken from the same message bundle as the occupancy grid.
+    scan = snapshot.get("scan")
     lidar_key = "robofix_last_lidar"
-    if lidar.get("status") == "LIVE":
+    if snapshot_fresh and isinstance(scan, dict) and isinstance(scan.get("points"), list):
+        lidar = {
+            "status": "LIVE",
+            "frame": scan.get("frame"),
+            "points": scan.get("points", []),
+            "sample_count": int(scan.get("sample_count", 0)),
+            "valid_points": int(scan.get("valid_count", 0)),
+            "min_range_m": scan.get("nearest_m"),
+        }
         st.session_state[lidar_key] = lidar
     else:
         previous_lidar = st.session_state.get(lidar_key)
         if previous_lidar:
-            stale_lidar = dict(previous_lidar)
-            stale_lidar["status"] = "STALE"
-            stale_lidar["error"] = lidar.get("error", "Latest LiDAR sample unavailable.")
-            lidar = stale_lidar
+            lidar = dict(previous_lidar)
+            lidar["status"] = "STALE"
+            lidar["error"] = "Latest coherent ROS snapshot did not include a fresh LiDAR scan."
+        else:
+            lidar = {"status": "UNAVAILABLE", "error": snapshot.get("error", "No LiDAR sample received.")}
     snapshot["lidar"] = lidar
     snapshot["perception"] = {
         "available": lidar.get("status") == "LIVE",
-        "explanation": lidar.get("explanation", lidar.get("error", "No current LiDAR scan.")),
+        "explanation": (
+            f"{lidar.get('valid_points', 0)} of {lidar.get('sample_count', 0)} live LaserScan returns."
+            if lidar.get("status") == "LIVE" else lidar.get("error", "No current LiDAR scan.")
+        ),
     }
 
-    mapping = collect_live_mapping()
+    # Keep the measured odometry path in session state while preserving a
+    # single robot display coordinate scale that matches the arena geometry.
+    snapshot["trajectories"] = {}
+    history_key = "robofix_blue_trajectory_v3"
+    history = list(st.session_state.get(history_key, []))
+    if blue_state.get("status") == "LIVE":
+        point = [blue_state["position_x_m"], blue_state["position_y_m"]]
+        if not history or (abs(point[0] - history[-1][0]) + abs(point[1] - history[-1][1])) >= 0.002:
+            history.append(point)
+        history = history[-240:]
+        st.session_state[history_key] = history
+    snapshot["trajectories"]["blue"] = history
+
     map_history_key = "robofix_live_map_trajectory_v1"
     map_history = list(st.session_state.get(map_history_key, []))
-    robot_map_pose = mapping.get("robot") if isinstance(mapping, dict) else None
+    robot_map_pose = snapshot.get("robot")
     if isinstance(robot_map_pose, dict):
         point = [float(robot_map_pose["x"]), float(robot_map_pose["y"])]
         if not map_history or (abs(point[0] - map_history[-1][0]) + abs(point[1] - map_history[-1][1])) >= 0.025:
@@ -525,7 +592,7 @@ def _render_live_scene_fragment():
         _render_scene_snapshot(snapshot)
     with map_col:
         st.markdown("#### Live perception & mapping")
-        render_mapping_display(mapping, map_history)
+        render_mapping_display(snapshot, map_history)
 
 
 def render_robofix_scene():

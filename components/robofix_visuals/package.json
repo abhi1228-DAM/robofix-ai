@@ -1,0 +1,13 @@
+{
+  "name": "robofix-persistent-visuals",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Persistent Streamlit component frontends for RoboFix live 3D and SLAM views",
+  "scripts": {
+    "build": "esbuild scene_component.js --bundle --format=esm --target=es2020 --outfile=robofix_scene/component.js && esbuild map_component.js --bundle --format=esm --target=es2020 --outfile=robofix_map/component.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "streamlit-component-lib": "2.0.0"
+  }
+}

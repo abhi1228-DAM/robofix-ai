@@ -78,11 +78,24 @@ The earlier successful navigation and mapping records in this report remain hist
 
 ## Final submission recheck — 4 December 2026
 
-- Current full regression command after the frontier-geometry changes: `PYTHONPATH=. .venv/bin/python -m pytest -q tests --import-mode=importlib` — **105 passed, 0 failed**.
+- Current full regression command after the frontier-geometry and dashboard-renderer changes: `PYTHONPATH=. .venv/bin/python -m pytest -q tests --import-mode=importlib` — **112 passed, 0 failed**.
 - Live autonomy verification observed the SLAM map publisher (current live grid width 229), LiDAR self-filter, all seven Nav2 lifecycle nodes active, sensor/odometry/TF publishers, the complete map-to-odom-to-drive-axle and chassis-to-LiDAR TF chain, both costmaps, navigation action servers and guarded velocity relay.
 - TF spot-check: map pose `(1.935, -0.011, yaw=0.867 rad)`; odometry age `0.048 s`.
 - Read-only stationary Nav2 preflight exited `0`: robot linear/angular velocity both `0.0000`; local costmap `160 × 160` at `0.05 m` resolution; zero hard-lethal cost-100 cells inside the configured footprint. There were 27 cost-99 inscribed-inflation gradient cells inside the footprint; the nearest cost-99 gradient cell ahead was 0.002 m beyond the footprint boundary. This is an inflation-cost observation, not a measured physical obstacle clearance.
 - No navigation goal was sent during this final recheck. The earlier recorded goal and waypoint trials remain the navigation performance evidence; no claim of physical-robot validation is made.
+
+## Dashboard renderer and live-snapshot stability recheck — 4 December 2026
+
+The 3D digital twin and SLAM map were moved to persistent Streamlit components. Telemetry now comes from an atomic 2 Hz background ROS snapshot on the existing SLAM sidecar. This prevents the two-second UI fragment refresh from recreating the WebGL scene, resetting its camera/lighting/visual pose or starting multiple sequential ROS CLI processes. The single-robot arena display scale is now 0.45 scene units per metre.
+
+- Browser returned HTTP 200 and loaded both persistent component frames.
+- Frame `performance.timeOrigin` values remained unchanged across a further 6.5 seconds of updates; each component retained one canvas.
+- No JavaScript console errors were observed.
+- Snapshot-file read benchmark: 0.584 ms median and 0.762 ms maximum across 30 reads.
+- Live snapshot: 180 × 237 map cells, 333/360 valid LiDAR returns, odometry available, map-to-drive-axle and chassis-to-LiDAR TF verified.
+- Full regression suite after these fixes: **112 passed, 0 failed**.
+
+The confirmed reset was the dashboard's visual iframe being recreated, not a reproduced Gazebo world reset. During this renderer test the Gazebo process stayed running, and no reset-world, set-model-pose, navigation-goal or velocity command was sent. See [DASHBOARD_RENDERER_FIX_2026-12-04.md](DASHBOARD_RENDERER_FIX_2026-12-04.md).
 
 ## Frontier-based autonomous exploration trial — 4 December 2026
 

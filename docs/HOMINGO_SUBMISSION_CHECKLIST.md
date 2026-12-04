@@ -37,7 +37,7 @@
 - Global and local costmap topics and navigation action servers available.
 - Guarded velocity relay and operator stop path.
 - Latest frontier-exploration development run: **75.6% estimated arena coverage before stop; four navigation goals attempted; zero verified arrivals; run incomplete**.
-- Latest automated regression suite: **105 passed, 0 failed**.
+- Latest automated regression suite: **112 passed, 0 failed**.
 - Local Ollama explanation, evidence-based Incident Center and human review.
 
 ## Do not claim

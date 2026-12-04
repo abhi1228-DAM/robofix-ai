@@ -52,7 +52,10 @@ def test_single_robot_world_baseline_matches_telemetry_configuration():
 def test_scene_uses_live_lidar_returns_not_a_decorative_sweep():
     from pathlib import Path
     source = Path(__file__).parents[1] / "robofix_3d_scene.py"
-    assert "collect_live_lidar()" in source.read_text(encoding="utf-8")
+    text = source.read_text(encoding="utf-8")
+    assert "collect_live_mapping()" in text
+    assert 'scan = snapshot.get("scan")' in text
+    assert 'snapshot["lidar"] = lidar' in text
     assert "updateLiveLidar(LIVE_ODOMETRY.lidar || {})" in SCENE_HTML
     assert "new THREE.Points(scanGeometry, scanMaterial)" in SCENE_HTML
     assert "decorative, not sensor data" not in SCENE_HTML

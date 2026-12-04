@@ -62,3 +62,26 @@ def test_quaternion_yaw_is_converted():
 def test_incomplete_message_is_rejected():
     with pytest.raises(ValueError):
         parse_odometry_message("pose:\\n  pose:\\n    position:\\n      x: 1.0\\n")
+
+
+def test_single_robot_display_scale_matches_arena_renderer(monkeypatch):
+    import live_odometry
+
+    monkeypatch.setattr(
+        live_odometry,
+        "_sample_one",
+        lambda topic: {
+            "status": "LIVE",
+            "position_x_m": 1.0,
+            "position_y_m": -0.5,
+            "yaw_rad": 0.0,
+            "linear_x_mps": 0.0,
+            "angular_z_radps": 0.0,
+            "motion_state": "STATIONARY",
+            "motion_explanation": "Test fixture",
+        },
+    )
+
+    snapshot = live_odometry.collect_live_odometry()
+    assert snapshot["display_scale"] == pytest.approx(0.45)
+    assert snapshot["blue"]["position_x_m"] == pytest.approx(1.0)

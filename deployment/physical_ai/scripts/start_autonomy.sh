@@ -57,6 +57,7 @@ docker run -d \
   --volume "$SCRIPT_DIR/scan_self_filter.py:/config/scan_self_filter.py:ro" \
   --volume "$SCRIPT_DIR/scan_geometry.py:/config/scan_geometry.py:ro" \
   --volume "$SCRIPT_DIR/live_map_snapshot.py:/config/live_map_snapshot.py:ro" \
+  --volume "$SCRIPT_DIR/live_map_monitor.py:/config/live_map_monitor.py:ro" \
   --volume "$SCRIPT_DIR/frontier_geometry.py:/config/frontier_geometry.py:ro" \
   --volume "$MAP_DIR:/maps" \
   --entrypoint bash \
@@ -112,7 +113,28 @@ if [[ "$MAP_READY" != "1" ]]; then
   exit 1
 fi
 
-echo "SLAM map publisher is ready. Starting Nav2..."
+echo "SLAM map publisher is ready. Starting the persistent dashboard snapshot monitor..."
+docker exec -d robofix-slam bash -lc '
+  source /opt/ros/humble/setup.bash
+  exec python3 /config/live_map_monitor.py --output /maps/.robofix_live_snapshot.json --publish-hz 2.0 >>/tmp/live_map_monitor.log 2>&1
+' >/dev/null
+
+SNAPSHOT_READY=0
+for _ in $(seq 1 15); do
+  if docker exec robofix-slam test -s /maps/.robofix_live_snapshot.json 2>/dev/null; then
+    SNAPSHOT_READY=1
+    break
+  fi
+  sleep 1
+done
+
+if [[ "$SNAPSHOT_READY" != "1" ]]; then
+  echo "ERROR: Persistent live mapping snapshot monitor did not create its output." >&2
+  docker exec robofix-slam tail -80 /tmp/live_map_monitor.log >&2 || true
+  exit 1
+fi
+
+echo "Persistent dashboard snapshot monitor is publishing. Starting Nav2..."
 docker run -d \
   --name robofix-nav2 \
   "${COMMON_ARGS[@]}" \

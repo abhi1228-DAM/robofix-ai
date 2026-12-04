@@ -22,7 +22,8 @@ Built for **Homingo Hack Days 2026**.
 
 | Project visual | What it shows |
 |---|---|
-| ![Fresh live dashboard capture](docs/images/robofix-live-dashboard-hero-2026-12-04.png) | Actual Streamlit dashboard captured from the running local app on 4 December 2026 |
+| ![Fresh live dashboard capture](docs/images/robofix-dashboard-persistent-render-check-2026-12-04.png) | Current dashboard with stable 3D and SLAM components after the renderer fix on 4 December 2026 |
+| ![Dashboard hero capture](docs/images/robofix-live-dashboard-hero-2026-12-04.png) | Running Streamlit dashboard, captured on 4 December 2026 |
 | ![Latest partial SLAM occupancy grid](docs/images/robofix-frontier-edgeaware-partial-2026-12-04.png) | Actual saved 279 × 240 occupancy grid from the latest frontier-exploration attempt |
 | ![Earlier runtime status](docs/images/robofix-edge-2-runtime-status.jpg) | Historical runtime evidence from an earlier simulation session |
 | ![Earlier Nav2 trial results](docs/images/robofix-edge-2-nav2-trials.jpg) | Previously recorded short-goal results; not the outcome of the latest frontier run |
@@ -33,13 +34,14 @@ Built for **Homingo Hack Days 2026**.
 ![Gazebo](https://img.shields.io/badge/Simulation-Gazebo%20Fortress-4B6EAF)
 ![Dashboard](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B)
 ![AI](https://img.shields.io/badge/Local%20AI-Ollama-444444)
-![Tests](https://img.shields.io/badge/Tests-105%20passed-success)
+![Tests](https://img.shields.io/badge/Tests-112%20passed-success)
 
 ## Project links
 
 - **Repository:** https://github.com/abhi1228-DAM/robofix-edge-2.0
 - **Current source branch:** https://github.com/abhi1228-DAM/robofix-edge-2.0/tree/feature/physical-ai-integration
 - **Physical AI integration report:** [docs/PHYSICAL_AI_VERIFICATION_2026-12-04.md](docs/PHYSICAL_AI_VERIFICATION_2026-12-04.md)
+- **Dashboard renderer stability fix:** [docs/DASHBOARD_RENDERER_FIX_2026-12-04.md](docs/DASHBOARD_RENDERER_FIX_2026-12-04.md)
 - **Live verification evidence:** [docs/LIVE_RUNTIME_VERIFICATION_2026-12-03.md](docs/LIVE_RUNTIME_VERIFICATION_2026-12-03.md)
 - **SLAM + Nav2 deployment guide:** [deployment/physical_ai/README.md](deployment/physical_ai/README.md)
 - **Companion AutoFleet-Edge project:** https://github.com/abhi1228-DAM/autofleet-edge/tree/feature/physical-ai-integration
@@ -79,8 +81,11 @@ RoboFix helps a robotics developer inspect a ROS 2 simulation from one dashboard
 - Reads the real 360-sample Gazebo `LaserScan` topic.
 - Converts valid scan ranges into measured 2D returns for visualization.
 - Labels stale or unavailable sensor samples instead of presenting them as live.
+- Uses persistent Streamlit visual components so the WebGL scene, camera and SLAM canvas survive telemetry refreshes without returning to their initial visual state.
+- Receives map, odometry, LiDAR and TF from one background ROS snapshot monitor, rather than launching several ROS CLI processes on each dashboard redraw.
+- Reuses the Gazebo arena display scale (0.45 scene units per metre) for the digital twin.
 
-LiDAR range points are not semantic object detections.
+See [the dashboard renderer stability report](docs/DASHBOARD_RENDERER_FIX_2026-12-04.md) for the root cause and browser verification. LiDAR range points are not semantic object detections.
 
 ### 4. SLAM Toolbox mapping
 
@@ -126,7 +131,7 @@ The single-blue-robot Gazebo simulation was restarted from the corrected SDF. Li
 | Latest exploration coverage estimate | 75.6% before stop; arena completion not achieved |
 | Nav2 lifecycle | 7 of 7 active |
 | Footprint preflight | 0 lethal cells inside the stationary footprint |
-| Tests | **105 passed, 0 failed** |
+| Tests | **112 passed, 0 failed** |
 
 ### Forward navigation trials after the geometry/base-frame correction
 
@@ -208,7 +213,7 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765) on the same Mac.
 PYTHONPATH=. .venv/bin/python -m pytest -q tests --import-mode=importlib
 ```
 
-Latest local result on 4 December 2026: **105 passed, 0 failed** (including frontier geometry, map-edge handling, SDF, TF and Nav2 footprint regression checks). This is a software regression result, not proof of complete autonomous exploration.
+Latest local result on 4 December 2026: **112 passed, 0 failed** (including frontier geometry, map-edge handling, persistent dashboard components, snapshot-cache freshness, SDF, TF and Nav2 footprint regression checks). This is a software regression result, not proof of complete autonomous exploration.
 
 ### 6. Save a partial map
 

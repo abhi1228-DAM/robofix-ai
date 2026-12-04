@@ -121,6 +121,6 @@ def collect_live_odometry() -> dict:
             "available": False,
             "explanation": "Raw LiDAR scans are collected separately. No camera-based or LiDAR-based object detection pipeline is active.",
         },
-        "display_scale": 2.0,
-        "display_note": "Separate visual lanes are used because the inspected frame IDs are vehicle-specific odom frames; X/Y readouts remain each vehicle local odometry coordinates.",
+        "display_scale": 0.45,
+        "display_note": "The single-robot digital twin uses the Gazebo arena display scale of 0.45 scene units per metre; the X/Y readouts remain odometry coordinates.",
     }
