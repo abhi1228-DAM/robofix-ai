@@ -37,6 +37,14 @@ Built for **Homingo Hack Days 2026**.
 ![Dashboard](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B)
 ![AI](https://img.shields.io/badge/Local%20AI-Ollama-444444)
 ![Tests](https://img.shields.io/badge/Tests-112%20passed-success)
+**Demo video**
+https://drive.google.com/file/d/1opAtQP-sXVWfhfqBv4QZ3DPltdZgkDo5/view?usp=share_link
+
+
+
+
+
+
 
 ## Project links
 
