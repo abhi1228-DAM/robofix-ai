@@ -16,6 +16,26 @@ Built for **Homingo Hack Days 2026 · Agents track**. The project is framed arou
 ![Local AI](https://img.shields.io/badge/Local%20AI-Ollama%20%7C%20Qwen2.5%3A3B-444444)
 ![Tests](https://img.shields.io/badge/Regression%20tests-119%20passed-success)
 
+## Project visuals
+
+The screenshots below are stored in this repository under `docs/images/`.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/abhi1228-DAM/robofix-edge-2.0/main/docs/images/robofix-edge-2-cover.jpg" alt="RoboFix Edge 2.0 project cover" width="900">
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/abhi1228-DAM/robofix-edge-2.0/main/docs/images/robofix-edge-2-dashboard-preview.jpg" alt="RoboFix Edge 2.0 dashboard preview" width="900">
+</p>
+
+| Gazebo simulation | Live diagnostics |
+|---|---|
+| ![Gazebo simulation environment](https://raw.githubusercontent.com/abhi1228-DAM/robofix-edge-2.0/main/docs/images/robofix-gazebo-visual-upgrade-2026-12-04.png) | ![RoboFix live dashboard](https://raw.githubusercontent.com/abhi1228-DAM/robofix-edge-2.0/main/docs/images/robofix-live-dashboard-hero-2026-12-04.png) |
+
+| SLAM map | Navigation evidence |
+|---|---|
+| ![SLAM occupancy map](https://raw.githubusercontent.com/abhi1228-DAM/robofix-edge-2.0/main/docs/images/robofix-slam-map.png) | ![Supervised navigation trials](https://raw.githubusercontent.com/abhi1228-DAM/robofix-edge-2.0/main/docs/images/robofix-edge-2-nav2-trials.jpg) |
+
 ## Homingo submission links
 
 - **Primary short demo recording (Google Drive):** https://drive.google.com/file/d/1opAtQP-sXVWfhfqBv4QZ3DPltdZgkDo5/view?usp=share_link
