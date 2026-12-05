@@ -1,5 +1,7 @@
 # RoboFix Edge 2.0 — supervised autonomous exploration run
 
+> Historical run record. A later supervised run is documented in [HOMINGO_LATEST_SUBMISSION_EVIDENCE_2026-12-04.md](HOMINGO_LATEST_SUBMISSION_EVIDENCE_2026-12-04.md): 55.5% estimated coverage, two goals attempted, zero verified arrivals, two cost-99 footprint cells, zero hard-lethal cells and zero post-stop velocity. Do not treat this earlier run as the latest submission result.
+
 **Date:** 4 December 2026
 
 ## Run setup

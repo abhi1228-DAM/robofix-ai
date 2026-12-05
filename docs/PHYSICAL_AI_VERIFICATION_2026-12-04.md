@@ -99,6 +99,8 @@ The confirmed reset was the dashboard's visual iframe being recreated, not a rep
 
 ## Frontier-based autonomous exploration trial — 4 December 2026
 
+> This is an earlier trial record. The later supervised run used for the Homingo submission is documented in [HOMINGO_LATEST_SUBMISSION_EVIDENCE_2026-12-04.md](HOMINGO_LATEST_SUBMISSION_EVIDENCE_2026-12-04.md): 55.5% estimated coverage, two goals attempted, zero verified arrivals, two cost-99 footprint cells, zero hard-lethal cells and zero post-stop velocity.
+
 A separate live simulation trial used the boundary-aware frontier geometry update.
 
 - The explorer treated space beyond the current SLAM grid boundary as unexplored and ranked additional frontier candidates.

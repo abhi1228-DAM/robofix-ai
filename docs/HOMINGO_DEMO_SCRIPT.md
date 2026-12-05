@@ -1,4 +1,4 @@
-> **Snapshot note:** The existing MP4 is an earlier 4 December narrated capture. Its spoken 75.6% map estimate, four attempted goals and 105-test count belong to that earlier snapshot. The later supervised run reached 55.5% estimated coverage, attempted two goals with zero verified arrivals, and the suite now has 112 passing tests. Use the updated submission deck for the latest figures.
+> **Snapshot note:** The existing MP4 is an earlier 4 December narrated capture. Its spoken 75.6% map estimate, four attempted goals and 105-test count belong to that earlier snapshot. The later supervised run reached 55.5% estimated coverage, attempted two goals with zero verified arrivals, and the tracked suite has 112 passing tests. The final footprint check found two cost-99 inflation-band cells, zero cost-100 hard-lethal cells, and zero measured velocity after the stop. Use the updated submission deck and latest evidence report for current figures.
 
 # RoboFix Edge 2.0 — narrated Homingo demo
 
