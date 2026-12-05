@@ -25,7 +25,7 @@
 - [ ] Confirm the participant dashboard shows the correct project, solo entry and Agents track.
 - [ ] Parent/legal guardian provides verifiable consent before participation/submission; do not mark this complete without confirmation.
 - [ ] Open the public repository in a logged-out browser and confirm that all submitted files are accessible.
-- [ ] Play the narrated MP4 from start to finish and check audio/video sync. It is an earlier 4 December capture; its spoken metrics (75.6%, four goals, 105 tests) are historical. The updated deck reports the later 55.5% estimate, two attempted goals, zero verified arrivals and 112 tracked tests.
+- [ ] Play the narrated MP4 from start to finish and check audio/video sync. It is an earlier 4 December capture; its spoken metrics (75.6%, four goals, 105 tests) are historical. The updated deck reports the later 55.5% estimate, two attempted goals, zero verified arrivals and 119 tracked tests.
 - [ ] Open the updated PPTX and check all slides, images, labels and source notes.
 - [ ] Upload/link the MP4 and PPTX using the exact submission fields specified by the organisers.
 - [ ] Test the uploaded video and presentation links from a logged-out browser.
@@ -43,7 +43,7 @@
 - Global and local costmap topics and navigation action servers available.
 - Guarded velocity relay and operator stop path.
 - Latest supervised frontier attempt: **55.5% estimated coverage; two goals attempted; zero verified arrivals; stopped on the footprint inflation-band check.** The earlier 75.6% estimate and four-goal attempt are historical and are labelled as such in the updated deck.
-- Latest automated regression suite: **112 passed, 0 failed**.
+- Latest automated regression suite: **119 passed, 0 failed**.
 - Final stopped footprint preflight: **2 cells at inflation cost 99; 0 hard-lethal cells at cost 100; 0.000 m/s**.
 - Local Ollama explanation, evidence-based Incident Center and human review.
 

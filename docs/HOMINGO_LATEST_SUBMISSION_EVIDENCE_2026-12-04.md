@@ -13,7 +13,7 @@
 - The ROS-Gazebo bridge exposes the blue robot's command, odometry and LiDAR topics plus /clock.
 - SLAM Toolbox publishes /map.
 - All seven Nav2 lifecycle nodes were verified active after the restart.
-- Regression suite result carried forward from the visual-upgrade verification: **112 passed, 0 failed**.
+- Fresh regression-suite recheck on 5 December 2026: **119 passed, 0 failed** (PYTHONPATH=. .venv/bin/python -m pytest -q tests --import-mode=importlib; 0.33 seconds).
 
 ## Latest supervised exploration attempt
 
@@ -30,7 +30,7 @@ This result demonstrates a working supervised exploration pipeline and safety st
 
 ## Demo video and deck relationship
 
-The existing 96-second narrated MP4 is an earlier 4 December capture. Its spoken metrics (75.6% earlier map estimate, four earlier goal attempts and 105 tests) refer to that earlier snapshot. The updated submission deck explicitly labels the 75.6% map as historical and reports the later run: 55.5% estimate, two attempts, zero verified arrivals, and 112 passing tests.
+The existing 96-second narrated MP4 is an earlier 4 December capture. Its spoken metrics (75.6% earlier map estimate, four earlier goal attempts and 105 tests) refer to that earlier snapshot. The updated submission deck explicitly labels the 75.6% map as historical and reports the later run: 55.5% estimate, two attempts, zero verified arrivals. The regression suite was rerun on 5 December 2026 with 119 passing tests.
 
 The earlier dashboard screenshot used in the updated deck is labelled as a capture from a healthy runtime on 4 December. A subsequent browser check after the later Docker recovery returned HTTP 200 but showed stale odometry in the dashboard UI; that later screenshot is not presented as live telemetry evidence.
 
