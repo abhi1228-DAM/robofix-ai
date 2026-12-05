@@ -18,6 +18,12 @@ Built for **Homingo Hack Days 2026**.
 
 *The narration is computer-generated English voice-over. Dashboard imagery is captured from the current local app; the map is the latest saved partial SLAM export. The video explicitly reports that autonomous exploration remained incomplete.*
 
+## Fresh current-session dashboard capture
+
+[▶ Watch the current-session dashboard screen recording (MP4)](media/robofix-edge-2-live-dashboard-demo-2026-12-04.mp4)
+
+*This is a browser-page recording of the local Streamlit app, not a physical-robot demo or a full desktop capture. It shows the restored Gazebo/SLAM view and dashboard sections. At recording time the dashboard flagged odometry as stale, the displayed map remained partial, and Nav2 lifecycle activation was incomplete. No navigation goal was sent.*
+
 ## Project showcase
 
 | Project visual | What it shows |
