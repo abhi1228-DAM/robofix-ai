@@ -1,0 +1,48 @@
+# RoboFix Edge 2.0 - latest Homingo submission evidence
+
+**Project:** RoboFix Edge 2.0
+**Track:** Agents
+**Repository:** https://github.com/abhi1228-DAM/robofix-edge-2.0
+**Latest evidence snapshot:** 4 December 2026, later supervised session
+
+## Current verified project state
+
+- Public GitHub repository confirmed through the GitHub API; anonymous HTTP requests to the repository's current MP4 and PPTX assets returned HTTP 200.
+- Docker Desktop 4.96.3 and Docker Engine 29.9.2 are running. The installed app is under /Applications/Docker.app; /usr/local/bin/docker points to the installed CLI, not the mounted installer volume.
+- autofleet-desktop, robofix-slam, and robofix-nav2 containers are running.
+- The ROS-Gazebo bridge exposes the blue robot's command, odometry and LiDAR topics plus /clock.
+- SLAM Toolbox publishes /map.
+- All seven Nav2 lifecycle nodes were verified active after the restart.
+- Regression suite result carried forward from the visual-upgrade verification: **112 passed, 0 failed**.
+
+## Latest supervised exploration attempt
+
+- Estimated map coverage at the final stop: **55.5%**.
+- Frontier goals attempted: **2**.
+- Verified goal arrivals: **0**.
+- The first goal was aborted; the built-in collision-aware backup completed.
+- On the second goal, the explorer detected that the actual robot footprint intersected the inflated costmap safety band and stopped the run.
+- Post-stop odometry: **0.000 m/s** linear and angular velocity.
+- Post-stop local costmap: **2 cells at cost 99 inside the footprint; 0 hard-lethal cells at cost 100**.
+- The robot remained stationary. No collision checking or costmap safety threshold was disabled.
+
+This result demonstrates a working supervised exploration pipeline and safety stop, not successful full-arena exploration. Do not claim full mapping, successful autonomous navigation or completed exploration.
+
+## Demo video and deck relationship
+
+The existing 96-second narrated MP4 is an earlier 4 December capture. Its spoken metrics (75.6% earlier map estimate, four earlier goal attempts and 105 tests) refer to that earlier snapshot. The updated submission deck explicitly labels the 75.6% map as historical and reports the later run: 55.5% estimate, two attempts, zero verified arrivals, and 112 passing tests.
+
+The earlier dashboard screenshot used in the updated deck is labelled as a capture from a healthy runtime on 4 December. A subsequent browser check after the later Docker recovery returned HTTP 200 but showed stale odometry in the dashboard UI; that later screenshot is not presented as live telemetry evidence.
+
+## Submission assets
+
+- Narrated demo MP4: media/robofix-edge-2-voiceover-demo-2026-12-04.mp4
+- Updated 10-slide PowerPoint: presentations/RoboFix-Edge-2-Homing-Submission-Updated.pptx
+- Updated visual evidence: docs/images/robofix-visual-upgrade-dashboard-2026-12-04.png and docs/images/robofix-gazebo-visual-upgrade-2026-12-04.png
+
+## Claims to avoid
+
+- Full-arena mapping or full autonomous exploration.
+- Reliable long-route or multi-obstacle navigation.
+- Physical robot validation or hardware safety.
+- Autonomous repair or human-like learning.

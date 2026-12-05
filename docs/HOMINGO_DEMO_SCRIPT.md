@@ -1,3 +1,5 @@
+> **Snapshot note:** The existing MP4 is an earlier 4 December narrated capture. Its spoken 75.6% map estimate, four attempted goals and 105-test count belong to that earlier snapshot. The later supervised run reached 55.5% estimated coverage, attempted two goals with zero verified arrivals, and the suite now has 112 passing tests. Use the updated submission deck for the latest figures.
+
 # RoboFix Edge 2.0 — narrated Homingo demo
 
 **Runtime:** approximately 96 seconds
