@@ -14,7 +14,7 @@ Built for **Homingo Hack Days 2026 · Agents track**. The project is framed arou
 ![Gazebo](https://img.shields.io/badge/Simulation-Gazebo%20Fortress-4B6EAF)
 ![Dashboard](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B)
 ![Local AI](https://img.shields.io/badge/Local%20AI-Ollama%20%7C%20Qwen2.5%3A3B-444444)
-![Tests](https://img.shields.io/badge/Regression%20tests-119%20passed-success)
+![Tests](https://img.shields.io/badge/Regression%20tests-121%20passed-success)
 
 ## Homingo submission links
 
@@ -23,7 +23,7 @@ Built for **Homingo Hack Days 2026 · Agents track**. The project is framed arou
 - **10-slide pitch deck:** [Open the public PowerPoint](presentations/RoboFix-Edge-2-Homing-Submission-Updated.pptx)
 - **Narrated demo MP4 in this repository:** [Watch / download the 4 December recording](media/robofix-edge-2-voiceover-demo-2026-12-04.mp4)
 
-**Demo context:** the 96-second narrated MP4 is a 4 December capture. Its spoken figures (75.6% earlier map estimate, four earlier goal attempts and 105 tests) are historical, not the latest result. The latest supervised exploration snapshot is 55.5% estimated coverage, two goals attempted and zero verified arrivals. The regression suite was rerun on 5 December with 119 passing tests. The updated pitch deck and the current evidence below take precedence over the older narration. The primary Google Drive screen recording is a separate, shorter dashboard capture.
+**Demo context:** the 96-second narrated MP4 is a 4 December capture. Its spoken figures (75.6% earlier map estimate, four earlier goal attempts and 105 tests) are historical, not the latest result. The latest supervised exploration snapshot is 55.5% estimated coverage, two goals attempted and zero verified arrivals. The core RoboFix suite passed 119 tests; with the two Olostep feature tests included, this PR branch passes 121 tests. The updated pitch deck and the current evidence below take precedence over the older narration. The primary Google Drive screen recording is a separate, shorter dashboard capture.
 
 ## The problem
 
@@ -81,7 +81,7 @@ A read-only bridge imports and summarises AutoFleet navigation experiment CSV re
 
     PYTHONPATH=. .venv/bin/python -m pytest -q tests --import-mode=importlib
 
-    119 passed in 0.33s
+    121 passed in 0.38s (including two Olostep feature tests on this branch)
 
 **Latest supervised exploration snapshot: 4 December 2026**
 
@@ -156,7 +156,7 @@ Open http://127.0.0.1:8765 on the same machine. This is a local dashboard, not a
 
     PYTHONPATH=. .venv/bin/python -m pytest -q tests --import-mode=importlib
 
-The 5 December 2026 run completed with **119 passed, 0 failed**. Regression tests validate selected software paths; they do not prove full autonomy or physical robot health.
+The 5 December 2026 PR-branch run completed with **121 passed, 0 failed** (119 core RoboFix tests plus two Olostep feature tests). Regression tests validate selected software paths; they do not prove full autonomy or physical robot health.
 
 ## Limitations and responsible use
 
