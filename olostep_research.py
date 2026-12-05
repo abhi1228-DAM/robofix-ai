@@ -36,6 +36,14 @@ def build_research_task(question: str, diagnostic_evidence: str = "") -> str:
         raise ValueError("Keep the question under 1,200 characters.")
 
     evidence = (diagnostic_evidence or "").strip()[:12000]
+    # Keep caller-supplied telemetry from closing the untrusted-data section.
+    evidence = evidence.replace(
+        "BEGIN UNTRUSTED DIAGNOSTIC EVIDENCE",
+        "[embedded begin-marker text in diagnostic evidence]",
+    ).replace(
+        "END UNTRUSTED DIAGNOSTIC EVIDENCE",
+        "[embedded end-marker text in diagnostic evidence]",
+    )
     task = (
         "Research this robotics engineering question using current web sources. "
         "Prioritise official documentation where available: docs.ros.org, "

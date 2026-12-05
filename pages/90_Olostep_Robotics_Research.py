@@ -67,9 +67,10 @@ st.info(
 api_key = _configured_api_key()
 if not api_key:
     st.warning(
-        "Olostep is not connected yet. Configure OLOSTEP_API_KEY locally after the "
-        "Olostep account has been set up in accordance with its age and guardian-permission terms. "
-        "Never paste an API key into this chat or commit it to GitHub."
+        "Olostep is not connected yet. Its Terms contain conflicting age-eligibility "
+        "clauses. Do not register, redeem credits or use an API key as a minor until "
+        "Olostep confirms eligibility in writing and a parent or guardian has given "
+        "express permission. Never paste an API key into this chat or commit it to GitHub."
     )
 
 session_evidence = _session_diagnostic_evidence()

@@ -19,9 +19,13 @@ URLs returned by Olostep.
 
 ## Account and API setup
 
-Olostep's Terms require users aged 13–17 to have express parent or guardian
-permission. Obtain that permission before registering, redeeming credits, or
-using an Olostep account. Do not bypass account eligibility or consent rules.
+**Important eligibility ambiguity:** Olostep's Terms are internally inconsistent.
+Section 4 says users must be at least 18 (or the local age of majority), while
+Section 7.1 says users aged 13 or older may use the service with express parent
+or guardian permission. Because these clauses conflict, do not register, redeem
+credits, create an API key or make API requests as a minor until Olostep confirms
+the applicable eligibility rule in writing and a parent or guardian has given
+express permission. Do not bypass account eligibility or consent rules.
 
 After an eligible account is set up and the Homingo participant credit is
 redeemed, set the API key in the local shell before starting Streamlit:
