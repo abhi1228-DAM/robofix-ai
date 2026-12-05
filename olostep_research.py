@@ -27,6 +27,11 @@ class OlostepResearchError(RuntimeError):
     """Raised when Olostep cannot return a usable research response."""
 
 
+def is_research_enabled(api_key: str, eligibility_confirmed: bool) -> bool:
+    """Require both a private API key and explicit eligibility confirmation."""
+    return bool((api_key or "").strip()) and eligibility_confirmed is True
+
+
 def build_research_task(question: str, diagnostic_evidence: str = "") -> str:
     """Build a constrained task; supplied telemetry/logs are treated as data."""
     cleaned_question = (question or "").strip()

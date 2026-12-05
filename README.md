@@ -16,7 +16,7 @@ Built for **Homingo Hack Days 2026**.
 
 [▶ Watch the 4 December 2026 voice-over demo (MP4)](media/robofix-edge-2-voiceover-demo-2026-12-04.mp4) · [Open the updated 10-slide pitch deck](presentations/RoboFix-Edge-2-Homing-Submission-Updated.pptx) · [Watch the public screen-recording link](https://drive.google.com/file/d/1opAtQP-sXVWfhfqBv4QZ3DPltdZgkDo5/view?usp=share_link)
 
-*The narration is computer-generated English voice-over. This is an earlier 4 December capture: its spoken 75.6% coverage, four attempted goals and 105-test count are historical. The later supervised run is the submission's current result: 55.5% estimated coverage, two goals attempted, zero verified arrivals, and 120 tracked regression tests passing. The updated pitch deck and latest evidence report take precedence for current metrics.*
+*The narration is computer-generated English voice-over. This is an earlier 4 December capture: its spoken 75.6% coverage, four attempted goals and 105-test count are historical. The later supervised run is the submission's current result: 55.5% estimated coverage, two goals attempted, zero verified arrivals, and 121 tracked regression tests passing. The updated pitch deck and latest evidence report take precedence for current metrics.*
 
 ## Fresh current-session dashboard capture
 
@@ -42,7 +42,7 @@ Built for **Homingo Hack Days 2026**.
 ![Gazebo](https://img.shields.io/badge/Simulation-Gazebo%20Fortress-4B6EAF)
 ![Dashboard](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B)
 ![AI](https://img.shields.io/badge/Local%20AI-Ollama-444444)
-![Tests](https://img.shields.io/badge/Tests-120%20passed-success)
+![Tests](https://img.shields.io/badge/Tests-121%20passed-success)
 **Demo video**
 https://drive.google.com/file/d/1opAtQP-sXVWfhfqBv4QZ3DPltdZgkDo5/view?usp=share_link
 
@@ -157,7 +157,7 @@ The single-blue-robot Gazebo simulation was restarted from the corrected SDF. Li
 | Nav2 lifecycle | 7 of 7 active at preflight |
 | Final footprint check | 2 cells at inflation cost 99; 0 hard-lethal cells at cost 100 |
 | Post-stop velocity | 0.000 m/s; 0.000 rad/s |
-| Tracked regression suite | **120 passed, 0 failed** |
+| Tracked regression suite | **121 passed, 0 failed** |
 
 ### Forward navigation trials after the geometry/base-frame correction
 
@@ -239,7 +239,7 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765) on the same Mac.
 PYTHONPATH=. .venv/bin/python -m pytest -q tests --import-mode=importlib
 ```
 
-Latest local result on 5 December 2026: **120 passed, 0 failed** (including frontier geometry, map-edge handling, persistent dashboard components, snapshot-cache freshness, SDF, TF and Nav2 footprint regression checks). This is a software regression result, not proof of complete autonomous exploration.
+Latest local result on 5 December 2026: **121 passed, 0 failed** (including frontier geometry, map-edge handling, persistent dashboard components, snapshot-cache freshness, SDF, TF and Nav2 footprint regression checks). This is a software regression result, not proof of complete autonomous exploration.
 
 ### 6. Save a partial map
 

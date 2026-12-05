@@ -8,7 +8,11 @@ from urllib.parse import urlparse
 
 import streamlit as st
 
-from olostep_research import OlostepResearchError, run_robotics_research
+from olostep_research import (
+    OlostepResearchError,
+    is_research_enabled,
+    run_robotics_research,
+)
 
 st.set_page_config(
     page_title="Olostep Robotics Research | RoboFix Edge 2.0",
@@ -65,13 +69,21 @@ st.info(
 )
 
 api_key = _configured_api_key()
-if not api_key:
+eligibility_confirmed = (
+    os.getenv("OLOSTEP_ELIGIBILITY_CONFIRMED", "").strip().lower() == "true"
+)
+research_enabled = is_research_enabled(api_key, eligibility_confirmed)
+if not eligibility_confirmed:
     st.warning(
-        "Olostep is not connected yet. Its Terms contain conflicting age-eligibility "
-        "clauses. Do not register, redeem credits or use an API key as a minor until "
-        "Olostep confirms eligibility in writing and a parent or guardian has given "
-        "express permission. Never paste an API key into this chat or commit it to GitHub."
+        "Olostep research is locked. Its Terms contain conflicting age-eligibility "
+        "clauses, and its Privacy Policy says the services are not directed to people "
+        "under 18. Do not register, redeem credits, create an API key or make API "
+        "requests as a minor until Olostep confirms eligibility in writing and a "
+        "parent or guardian has given express permission. The eligibility gate must "
+        "remain off until both conditions are satisfied."
     )
+elif not api_key:
+    st.info("Eligibility is confirmed, but OLOSTEP_API_KEY is not configured privately.")
 
 session_evidence = _session_diagnostic_evidence()
 with st.form("olostep_robotics_research_form"):
@@ -87,7 +99,7 @@ with st.form("olostep_robotics_research_form"):
     )
     attach_session = st.checkbox(
         "Attach ROS 2 diagnostics and telemetry already collected in this app session",
-        value=bool(session_evidence),
+        value=False,
         disabled=not bool(session_evidence),
     )
     with st.expander("Preview attached session evidence", expanded=False):
@@ -99,7 +111,7 @@ with st.form("olostep_robotics_research_form"):
         "Research with Olostep",
         type="primary",
         use_container_width=True,
-        disabled=not bool(api_key),
+        disabled=not research_enabled,
     )
 
 if submitted:

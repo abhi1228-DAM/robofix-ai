@@ -8,11 +8,18 @@ from olostep_research import (
     OlostepResearchError,
     _parse_answer_payload,
     build_research_task,
+    is_research_enabled,
     run_robotics_research,
 )
 
 
 class OlostepResearchTests(unittest.TestCase):
+    def test_research_requires_private_key_and_eligibility_confirmation(self):
+        self.assertFalse(is_research_enabled("", True))
+        self.assertFalse(is_research_enabled("test-key", False))
+        self.assertFalse(is_research_enabled("   ", True))
+        self.assertTrue(is_research_enabled("test-key", True))
+
     def test_question_required(self):
         with self.assertRaises(ValueError):
             build_research_task("   ")

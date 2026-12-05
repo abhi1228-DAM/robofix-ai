@@ -25,19 +25,26 @@ Section 7.1 says users aged 13 or older may use the service with express parent
 or guardian permission. Because these clauses conflict, do not register, redeem
 credits, create an API key or make API requests as a minor until Olostep confirms
 the applicable eligibility rule in writing and a parent or guardian has given
-express permission. Do not bypass account eligibility or consent rules.
+express permission. Do not bypass account eligibility or consent rules. The
+[Olostep Privacy Policy](https://www.olostep.com/privacy-policy) also says the
+services are not directed to people under 18 and that Olostep does not knowingly
+collect personal data from people under 18. This adds to the ambiguity; wait for
+written clarification rather than assuming the guardian clause alone resolves it.
 
-After an eligible account is set up and the Homingo participant credit is
-redeemed, set the API key in the local shell before starting Streamlit:
+Only after Olostep has confirmed eligibility in writing and a parent or guardian
+has given express permission, set the explicit eligibility gate and API key in
+the local shell before starting Streamlit:
 
 ```bash
+export OLOSTEP_ELIGIBILITY_CONFIRMED="true"
 export OLOSTEP_API_KEY="your-key"
 python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8765
 ```
 
-The key is read from the environment or Streamlit secrets. The app does not
-write it to the repository. Never commit `.streamlit/secrets.toml` or a real
-credential.
+The app requires both the private API key and the explicit eligibility gate.
+Do not set the gate until the conditions above are satisfied. The key is read
+from the environment or Streamlit secrets. The app does not write it to the
+repository. Never commit `.streamlit/secrets.toml` or a real credential.
 
 The Homingo page lists 5,000 Olostep credits for each participant. Olostep's
 Answers documentation currently lists 20 credits per request, equivalent to
