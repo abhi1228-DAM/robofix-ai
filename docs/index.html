@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071321">
+<meta name="description" content="RoboFix Edge 2.0 brings robotics diagnostics, live ROS 2 telemetry, SLAM mapping and supervised Nav2 monitoring into one local workflow.">
+<title>RoboFix Edge 2.0 — Robotics Diagnostics & Navigation</title>
+<style>
+:root{color-scheme:dark;--bg:#071321;--panel:#0d1e30;--panel2:#10263b;--line:#20415d;--blue:#42b9f1;--cyan:#75daf5;--text:#ecf5fc;--muted:#a5b9ca;--green:#77e0b2;--amber:#f4c477;--max:1160px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#12314b 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.65 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}.wrap{width:min(var(--max),calc(100% - 40px));margin:auto}
+header{position:sticky;top:0;z-index:5;background:#071321e8;backdrop-filter:blur(14px);border-bottom:1px solid #1d3850}
+nav{height:68px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{font-weight:800;letter-spacing:.08em}.brand span{color:var(--blue)}.navlinks{display:flex;gap:22px;font-size:14px;color:var(--muted)}
+.hero{padding:72px 0 52px}.eyebrow{color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}.hero h1{font-size:clamp(42px,7vw,74px);line-height:1.03;letter-spacing:-.045em;max-width:850px;margin:18px 0}.hero h1 em{font-style:normal;color:var(--blue)}.lead{font-size:19px;max-width:760px;color:#c0d1df}.chips{display:flex;flex-wrap:wrap;gap:9px;margin:24px 0}.chip{border:1px solid #2a5575;background:#0b2135;padding:6px 11px;border-radius:30px;color:#c9e5f7;font-size:12px}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 12px}.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 17px;border-radius:8px;font-weight:750;border:1px solid #367eaa;background:linear-gradient(120deg,#17638f,#123e61);color:white}.btn.secondary{background:#0c1e30;border-color:#31506a;color:#d9ecf8}
+.heroimg{margin-top:38px;border:1px solid #27618b;border-radius:16px;overflow:hidden;background:#0b1b2b;box-shadow:0 20px 80px #0005}.heroimg img{width:100%;display:block}
+section{padding:54px 0;border-top:1px solid #1b354b}h2{font-size:clamp(27px,4vw,39px);letter-spacing:-.025em;margin:8px 0 16px}h3{margin:0 0 8px;font-size:19px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.card{border:1px solid var(--line);border-radius:13px;background:linear-gradient(150deg,#10253a,#0a1928);overflow:hidden}.card.pad{padding:22px}.card img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;border-bottom:1px solid var(--line)}.cardbody{padding:18px 20px}.kicker{color:var(--cyan);font-size:11px;letter-spacing:.14em;font-weight:800;text-transform:uppercase}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0}.stat{padding:18px;border:1px solid var(--line);border-radius:11px;background:#0c1d2c}.stat strong{display:block;font-size:29px;color:var(--green);line-height:1.2}.stat small{color:var(--muted)}
+.arch{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}.arch div{flex:1;min-width:145px;background:#0c2033;border:1px solid #28506e;border-radius:10px;padding:16px}.arch b{display:block;color:var(--cyan);font-size:12px;letter-spacing:.1em}.arrow{align-self:center;color:var(--blue);font-size:22px}
+.video{width:100%;border-radius:12px;border:1px solid #2d5b7c;background:#000}
+.note{border-left:3px solid var(--amber);background:#241f17;padding:16px 18px;border-radius:0 8px 8px 0;color:#f2dfbd}.good{border-left-color:var(--green);background:#0d241f;color:#c7f4df}
+footer{padding:30px 0 48px;border-top:1px solid #1b354b;color:var(--muted);font-size:13px}
+@media(max-width:720px){.navlinks{display:none}.hero{padding-top:48px}.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{width:min(var(--max),calc(100% - 28px))}.arrow{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><nav><a class="brand" href="#top">ROBOFIX <span>/</span> EDGE 2.0</a><div class="navlinks"><a href="#system">System</a><a href="#features">Features</a><a href="#results">Results</a><a href="#demo">Demo</a></div></nav></div></header>
+<main id="top">
+<div class="wrap hero">
+<div class="eyebrow">Homingo Hack Days 2026 · Agents Track</div>
+<h1>Robotics diagnostics.<br><em>Clearer evidence.</em></h1>
+<p class="lead">RoboFix Edge 2.0 is a simulation-first robotics diagnostics and navigation-monitoring prototype. It brings ROS 2 system checks, sensor telemetry, SLAM mapping, Nav2 state and human-reviewed local AI explanations into one dashboard.</p>
+<div class="chips"><span class="chip">ROS 2 Humble</span><span class="chip">Gazebo Fortress</span><span class="chip">SLAM Toolbox</span><span class="chip">Nav2</span><span class="chip">Docker</span><span class="chip">Local Ollama</span></div>
+<div class="actions"><a class="btn" href="https://github.com/abhi1228-DAM/robofix-edge-2.0" target="_blank" rel="noopener">View public repository ↗</a><a class="btn secondary" href="https://raw.githubusercontent.com/abhi1228-DAM/robofix-edge-2.0/main/presentations/RoboFix-Edge-2-Homing-Submission-Updated.pptx">Download pitch deck ↓</a></div>
+<div class="heroimg"><img src="images/robofix-visual-upgrade-dashboard-2026-12-04.png" alt="RoboFix Edge 2.0 dashboard showing the upgraded 3D robotics test environment"></div>
+</div>
+<section id="system"><div class="wrap">
+<div class="eyebrow">System overview</div><h2>One supervised simulation pipeline</h2>
+<p class="muted">A single blue differential-drive robot runs in Gazebo. ROS 2 carries its odometry, LiDAR, transforms and commands. SLAM and Nav2 provide mapping and navigation state. RoboFix presents diagnostics and measured evidence; AI explanations remain advisory and the operator stays in control.</p>
+<div class="arch"><div><b>SIMULATION</b>Gazebo Fortress<br><small class="muted">Robot + sensors</small></div><span class="arrow">→</span><div><b>ROBOT MIDDLEWARE</b>ROS 2 Humble<br><small class="muted">Topics + TF + bridge</small></div><span class="arrow">→</span><div><b>AUTONOMY</b>SLAM + Nav2<br><small class="muted">Map + costmaps + actions</small></div><span class="arrow">→</span><div><b>DIAGNOSTICS</b>RoboFix + local AI<br><small class="muted">Evidence + human review</small></div></div>
+</div></section>
+<section id="features"><div class="wrap">
+<div class="eyebrow">What it includes</div><h2>Built around live robotics evidence</h2>
+<div class="grid">
+<article class="card"><img src="images/robofix-gazebo-visual-upgrade-2026-12-04.png" alt="Gazebo single-robot industrial test facility"><div class="cardbody"><div class="kicker">Simulation</div><h3>Industrial test environment</h3><p class="muted">A Gazebo single-robot world with visual-only industrial markings and a dashboard digital twin aligned to the simulated robot geometry.</p></div></article>
+<article class="card"><img src="images/robofix-live-dashboard-hero-2026-12-04.png" alt="RoboFix dashboard view"><div class="cardbody"><div class="kicker">Diagnostics</div><h3>ROS graph and sensor monitoring</h3><p class="muted">Checks expected nodes, topics and resources while surfacing odometry, LiDAR and robot-state evidence.</p></div></article>
+<article class="card"><img src="images/robofix-visual-upgrade-dashboard-2026-12-04.png" alt="RoboFix 3D dashboard and SLAM interface"><div class="cardbody"><div class="kicker">Mapping and navigation</div><h3>SLAM and Nav2 visibility</h3><p class="muted">Displays map and navigation readiness, costmaps and supervised exploration status. Full-arena exploration is not yet verified.</p></div></article>
+<article class="card pad"><div class="kicker">Local AI</div><h3>Evidence-first incident explanations</h3><p class="muted">A local language model helps explain supplied logs and system observations. Deterministic checks and operator decisions remain authoritative; RoboFix does not autonomously repair the robot.</p></article>
+</div>
+</div></section>
+<section id="results"><div class="wrap">
+<div class="eyebrow">Latest supervised evidence · 4 December 2026</div><h2>Progress, with limitations visible</h2>
+<div class="stats"><div class="stat"><strong>112</strong><small>automated tests passed</small></div><div class="stat"><strong>7 / 7</strong><small>Nav2 lifecycle nodes active after restart</small></div><div class="stat"><strong>55.5%</strong><small>latest estimated map coverage</small></div><div class="stat"><strong>0</strong><small>verified arrivals in latest two-goal trial</small></div></div>
+<div class="note">The latest supervised exploration run attempted two frontier goals and verified zero arrivals. The robot stopped after its footprint entered the costmap inflation safety band. At the final preflight it was stationary (0.000 m/s), with two cost-99 inflation-band cells and zero hard-lethal cells inside the footprint. Full-arena exploration and reliable long-route navigation remain unverified.</div>
+<p class="muted" style="margin-top:16px">The dashboard and Gazebo images are captures from the earlier healthy runtime on 4 December. They are presentation evidence, not a live stream from this page.</p>
+<p><a href="HOMINGO_LATEST_SUBMISSION_EVIDENCE_2026-12-04.md">Read the latest evidence and limitations report →</a></p>
+</div></section>
+<section id="demo"><div class="wrap">
+<div class="eyebrow">Project walkthrough</div><h2>Watch the narrated demo</h2>
+<p class="muted">This is the 96-second narrated walkthrough recorded on 4 December 2026. It uses an earlier project snapshot; the updated pitch deck and evidence report contain the latest metrics.</p>
+<video class="video" controls preload="metadata" playsinline>
+<source src="https://raw.githubusercontent.com/abhi1228-DAM/robofix-edge-2.0/main/media/robofix-edge-2-voiceover-demo-2026-12-04.mp4" type="video/mp4">
+Your browser does not support HTML video. <a href="https://raw.githubusercontent.com/abhi1228-DAM/robofix-edge-2.0/main/media/robofix-edge-2-voiceover-demo-2026-12-04.mp4">Open the MP4</a>.
+</video>
+<div class="actions"><a class="btn" href="https://raw.githubusercontent.com/abhi1228-DAM/robofix-edge-2.0/main/presentations/RoboFix-Edge-2-Homing-Submission-Updated.pptx">Download updated pitch deck ↓</a><a class="btn secondary" href="https://github.com/abhi1228-DAM/robofix-edge-2.0" target="_blank" rel="noopener">Explore source code ↗</a></div>
+</div></section>
+</main>
+<footer><div class="wrap">RoboFix Edge 2.0 · Simulation-only robotics diagnostics and navigation research · Homingo Hack Days 2026<br><span class="muted">No physical-robot validation, full-arena exploration or hardware-safety claim is made. This website is a static project showcase; the ROS 2 dashboard runs locally and is not hosted here.</span></div></footer>
+</body></html>
